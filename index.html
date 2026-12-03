@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Исторический атлас великих держав (1800–1914)</title>
+<link id="leaflet-css" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" onerror="if(this.dataset.fallback!=='1'){this.dataset.fallback='1';this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css';}">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#0c0f14;--card:#141922;--card2:#1b212c;--text:#e9edf3;--muted:#8b95a7;--border:#252c38;--accent:#f2b64b;
+--ruler:#6e97c9;--jruler:#3fb59f;--war:#cf6a5c;--rebellion:#d9a64f;--revolution:#9f89c9}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.5}
+.wrap{max-width:1250px;margin:0 auto}
+h1{font-size:1.4rem;margin:0 0 4px}
+.sub{margin:0 0 14px;color:var(--muted);font-size:.9rem}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.8rem;color:var(--muted);margin-bottom:14px}
+.legend span{display:flex;align-items:center;gap:6px}
+.dot{width:11px;height:11px;border-radius:3px;display:inline-block}
+.ctrl{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 16px;display:flex;align-items:center;gap:14px;margin-bottom:14px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.year{font-size:2rem;font-weight:800;min-width:4.2ch;color:var(--accent);font-variant-numeric:tabular-nums}
+.btn{background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:.95rem;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+input[type=range]{flex:1;min-width:80px;accent-color:var(--accent);height:28px;cursor:pointer}
+.tl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--card);margin-bottom:18px}
+.tl{min-width:1000px;padding:18px 24px 20px}
+.plot{position:relative}
+.axis{position:relative;height:22px;border-bottom:2px solid var(--border);margin-bottom:10px;font-size:.8rem;font-weight:700;color:var(--muted)}
+.axis span{position:absolute;transform:translateX(-50%)}
+.cd{margin:16px 0 6px;font-weight:800;font-size:.9rem;letter-spacing:.06em;border-bottom:1px dashed var(--border);padding-bottom:3px}
+.lab{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700;margin:8px 0 4px}
+.track{position:relative;height:38px;margin-bottom:4px;background:#10141b;border-radius:6px}
+.bar{position:absolute;top:3px;height:32px;border-radius:5px;padding:0 8px;display:flex;align-items:center;font-size:.75rem;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border:1px solid rgba(255,255,255,.2);opacity:.6;transition:opacity .15s,transform .15s,box-shadow .15s}
+.bar.on{opacity:1;box-shadow:0 0 0 1.5px rgba(255,255,255,.5),0 4px 12px rgba(0,0,0,.5);z-index:5}
+.bar:hover{opacity:1;transform:translateY(-2px)}
+.cursor{position:absolute;top:0;bottom:0;width:0;border-left:2px solid var(--accent);z-index:8;pointer-events:none;box-shadow:0 0 10px var(--accent)}
+.cursor b{position:absolute;top:-2px;left:50%;transform:translateX(-50%);background:var(--accent);color:#0c0f14;font-size:.72rem;padding:1px 7px;border-radius:999px}
+h2{font-size:1.1rem;margin:0 0 10px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:760px){.cols{grid-template-columns:1fr}.year{font-size:1.5rem}}
+.col h3{margin:0 0 8px;font-size:.85rem;letter-spacing:.08em;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--border);border-left:5px solid var(--accent);border-radius:10px;padding:12px 14px;margin-bottom:10px}
+.card h4{margin:0 0 2px;font-size:1rem}
+.card .meta{font-size:.78rem;color:var(--muted);margin-bottom:6px}
+.card p{margin:0;font-size:.9rem}
+.badge{display:inline-block;font-size:.72rem;font-weight:600;color:#fff;padding:2px 9px;border-radius:999px;margin-right:6px}
+.empty{color:var(--muted);font-size:.9rem;padding:10px 0}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:6px;background:var(--border);border-radius:3px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:var(--accent);margin-top:-11px;border:3px solid #0c0f14}
+input[type=range]::-moz-range-track{height:6px;background:var(--border);border-radius:3px}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--accent);border:3px solid #0c0f14}
+.btn{min-height:44px;min-width:44px}
+.tabs{display:flex;gap:8px;margin-bottom:8px}.tabs .btn{flex:1}
+.tabs .sel{background:var(--accent);color:#0c0f14;font-weight:700;border-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.chip{background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:999px;padding:8px 14px;min-height:40px;font-size:.85rem;cursor:pointer}
+.chip.off{opacity:.4;text-decoration:line-through}
+.cols[data-tab=jp] .col:nth-child(2),.cols[data-tab=cn] .col:nth-child(1){display:none}
+.cols[data-tab=jp],.cols[data-tab=cn]{grid-template-columns:1fr}
+.card{cursor:pointer}.card p{display:none}.card.open p{display:block}
+.card h4::after{content:"▾";float:right;color:var(--muted)}.card.open h4::after{content:"▴"}
+@media(max-width:760px){
+ body{padding:10px 10px 150px}
+ h1{font-size:1.15rem}.sub{font-size:.82rem}
+ .legend{font-size:.72rem;gap:4px 10px}
+ .ctrl{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:30;border-radius:16px 16px 0 0;flex-wrap:wrap;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px))}
+ .year{margin-right:auto;font-size:1.7rem}
+ .ctrl input[type=range]{order:9;flex:1 1 100%;height:40px}
+ .tl-wrap{overflow:visible}.tl{min-width:0;padding:10px 12px 12px}
+ .axis{height:16px;margin-bottom:6px;font-size:.62rem}.axis span:nth-child(even){display:none}
+ .lab{display:none}.cd{margin:8px 0 3px;font-size:.7rem}
+ .track{height:12px;margin-bottom:3px}
+ .bar{height:8px;top:2px;font-size:0;padding:0;min-width:3px;border-radius:3px}
+ .cursor b{top:-18px}
+}
+
+.selector{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.selector-head{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px}.selector-head span{font-size:.8rem;color:var(--muted)}
+.selector .chips{margin:0}.selector-actions{display:flex;gap:8px;margin-top:10px}.selector-actions .btn{font-size:.82rem}
+.chip{transition:opacity .15s,border-color .15s}.chip.off{opacity:.35;text-decoration:line-through}
+.cols{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start;gap:12px}
+.col{min-width:0}.col h3{position:sticky;top:76px;background:var(--bg);padding:7px 0;z-index:4;border-bottom:1px solid var(--border)}
+@media(max-width:760px){.selector{padding:10px}.selector-head{font-size:.9rem}.col h3{top:0}.cols{grid-template-columns:1fr}}
+
+.feature-panel{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px;margin:18px 0}
+.feature-note{color:var(--muted);font-size:.86rem;margin:-4px 0 12px}
+.history-map{height:480px;position:relative;overflow:hidden;border:1px solid var(--border);border-radius:12px;background:#10141b;z-index:1}
+.leaflet-container{font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#141922;color:#e9edf3}
+.leaflet-popup-content{margin:11px 13px;line-height:1.45;min-width:180px}
+.leaflet-popup-content a{color:#e8c374}
+.map-status{font-size:.78rem;color:var(--muted);margin-top:8px}
+.map-controls{font-size:.85rem;color:var(--muted);margin:8px 0}
+.map-controls input{accent-color:var(--accent);vertical-align:middle}
+.map-legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:10px;font-size:.78rem;color:var(--muted)}
+.map-legend span{display:flex;align-items:center;gap:6px}.map-legend i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.compare-controls{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}
+.compare-controls label{display:grid;gap:4px;font-size:.8rem;color:var(--muted)}
+.compare-controls select,.compare-controls input{background:var(--card2);border:1px solid var(--border);border-radius:7px;color:var(--text);padding:9px;min-height:40px;max-width:220px}
+.compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.compare-card{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px}
+.compare-card h3{margin:0 0 8px}.compare-card .big{font-size:1.8rem;font-weight:800;color:var(--accent)}
+.metric{margin:9px 0}.metric-head{display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted)}
+.metric-bar{height:8px;background:#0c0f14;border-radius:10px;overflow:hidden;margin-top:4px}.metric-bar span{height:100%;display:block;border-radius:10px}
+.compare-insight,.relations,.quiz-feedback{margin-top:10px;padding:11px;border-left:3px solid var(--accent);background:var(--card2);border-radius:8px;font-size:.86rem}
+.relations ul{margin:6px 0 0;padding-left:18px}.relations a,.source-links a{color:#e8c374}
+.source-links{margin-top:9px;font-size:.78rem;color:var(--muted);display:flex;flex-wrap:wrap;gap:8px}
+.quiz-question{font-size:1rem;font-weight:700;margin:8px 0 12px}
+.quiz-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.quiz-option{background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:10px;text-align:left;cursor:pointer;min-height:44px}
+.quiz-option:disabled{cursor:default;opacity:.85}.quiz-option.correct{border-color:#22c55e;background:#123326}.quiz-option.wrong{border-color:#cf6a5c;background:#3a1b25}
+.quiz-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.how-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.how-grid>div{background:var(--card2);padding:12px;border-radius:9px}.how-grid p{margin:4px 0 0;color:var(--muted);font-size:.85rem}
+.card .card-body{display:none}.card.open .card-body{display:block}.card .card-tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.card .card-tools button{background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:7px;padding:6px 9px;cursor:pointer;font-size:.78rem}
+@media(max-width:700px){.compare-grid,.quiz-options,.how-grid{grid-template-columns:1fr}.history-map{height:340px}.feature-panel{padding:12px}}
+
+
+/* Новая навигационная структура */
+.site-header{display:flex;align-items:center;gap:13px;padding:10px 2px 16px}
+.brand-mark{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:linear-gradient(145deg,#4268b5,#25385f);font-weight:900;font-size:1.05rem;color:#fff;letter-spacing:-.08em}
+.brand-copy h1{font-size:1.15rem;margin:0}.brand-copy .sub{margin:1px 0 0;font-size:.8rem}
+.period-pill{margin-left:auto;border:1px solid var(--border);border-radius:999px;padding:7px 12px;color:var(--muted);font-size:.75rem}
+.main-nav{display:flex;gap:6px;overflow-x:auto;padding:7px;margin:0 0 18px;background:var(--card);border:1px solid var(--border);border-radius:13px;position:sticky;top:8px;z-index:25;scrollbar-width:thin}
+.nav-btn{white-space:nowrap;background:transparent;border:0;color:var(--muted);padding:9px 13px;border-radius:8px;font:inherit;font-size:.84rem;cursor:pointer}
+.nav-btn:hover{color:var(--text);background:var(--card2)}.nav-btn.active{background:var(--accent);color:#0c0f14;font-weight:800}
+.view{display:none;animation:fade-in .18s ease}.view.active{display:block}
+@keyframes fade-in{from{opacity:.65;transform:translateY(3px)}to{opacity:1;transform:none}}
+.hero{min-height:290px;display:grid;grid-template-columns:1.2fr .8fr;align-items:center;gap:20px;padding:34px clamp(20px,5vw,58px);border:1px solid #252c38;border-radius:18px;background:radial-gradient(circle at 80% 45%,#3a3126 0,#241f18 34%,#141922 72%);overflow:hidden;position:relative}
+.hero h2{font-size:clamp(1.7rem,4vw,2.7rem);line-height:1.08;margin:9px 0 12px;letter-spacing:-.035em}.hero p{max-width:570px;color:#c4baa6;margin:0 0 20px}
+.eyebrow{font-size:.68rem;letter-spacing:.15em;font-weight:800;color:#f2b64b}
+.primary{background:#f2b64b;color:#0c0f14;border-color:#f2b64b;font-weight:800;padding:10px 16px}
+.hero-art{height:220px;position:relative;display:grid;place-items:center}.globe{font-size:8rem;filter:grayscale(.25) drop-shadow(0 15px 20px #0008);z-index:2}
+.orbit{position:absolute;border:1px solid #47516366;border-radius:50%;width:230px;height:95px;transform:rotate(-28deg)}.orbit-two{transform:rotate(48deg);width:255px;height:115px}
+.year-stamp{position:absolute;right:0;bottom:5px;color:#c4baa6;font-size:.72rem;letter-spacing:.2em}
+.stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 28px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:13px 16px;display:flex;align-items:center;gap:12px}
+.stat-card strong{font-size:1.65rem;color:var(--accent)}.stat-card span{font-size:.78rem;color:var(--muted)}
+.section-heading{display:flex;align-items:end;justify-content:space-between;margin-bottom:12px}.section-heading h2,.view-heading h2{font-size:1.45rem;margin:3px 0}
+.feature-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.feature-tile{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:8px;min-height:180px;padding:17px;background:var(--card);border:1px solid var(--border);border-radius:13px;color:var(--text);cursor:pointer;font:inherit}
+.feature-tile:hover{border-color:var(--accent);transform:translateY(-2px)}.tile-icon{font-size:1.7rem;color:var(--accent)}.feature-tile strong{font-size:1rem}.feature-tile span:not(.tile-icon){font-size:.8rem;color:var(--muted);line-height:1.45}.feature-tile b{font-size:.8rem;color:#e3b960;margin-top:auto}
+.intro-note{margin:16px 0;padding:15px 18px;border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:11px;background:var(--card)}
+.intro-note p{margin:5px 0 0;color:var(--muted);font-size:.85rem}
+.view-heading{margin:4px 0 16px}.view-heading p{margin:5px 0;color:var(--muted);font-size:.88rem}
+.country-directory{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.country-profile{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:9px}
+.country-profile h3{margin:0;font-size:1rem}.country-profile p{margin:0;color:var(--muted);font-size:.82rem;min-height:38px}
+.country-profile .count{font-size:.75rem;color:#b5bdcb}.country-profile button{align-self:flex-start;margin-top:3px}
+.source-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.source-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}
+.source-card p{font-size:.83rem;color:var(--muted);min-height:55px}.source-card a{color:#e8c374;font-size:.82rem}
+.site-footer{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--border);margin-top:26px;padding:16px 2px;color:var(--muted);font-size:.75rem}
+.map-panel{margin-top:0}.map-panel .history-map{height:min(68vh,650px);min-height:420px}
+#view-timeline .ctrl{margin-top:10px}
+@media(max-width:850px){.feature-grid{grid-template-columns:repeat(2,1fr)}.country-directory{grid-template-columns:repeat(2,1fr)}.source-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){body{padding:10px 10px 110px}.site-header{padding-bottom:10px}.brand-mark{width:39px;height:39px}.period-pill{font-size:.65rem;padding:6px 8px}.main-nav{top:4px;margin-bottom:13px}.nav-btn{padding:9px 11px;font-size:.78rem}
+.hero{grid-template-columns:1fr;min-height:0;padding:24px 20px}.hero-art{height:130px}.globe{font-size:5rem}.orbit{width:190px;height:70px}.orbit-two{width:210px;height:85px}.year-stamp{right:12px}
+.stats-grid{grid-template-columns:repeat(2,1fr);margin-bottom:22px}.stat-card{padding:10px}.stat-card strong{font-size:1.4rem}.feature-grid{grid-template-columns:1fr 1fr}.feature-tile{min-height:165px;padding:13px}.country-directory,.source-grid{grid-template-columns:1fr}
+.view:not(.active) .ctrl{display:none!important}#view-timeline .ctrl{position:fixed;top:auto;bottom:0;left:0;right:0;z-index:30;margin:0;border-radius:16px 16px 0 0}
+.map-panel .history-map{height:55vh;min-height:350px}.site-footer{font-size:.68rem}
+}
+
+
+/* Спокойный вид: тёплая палитра, засечки в заголовках, меньше «карточек» */
+h1,h2,h3,.year,.map-year-num{font-family:Georgia,"Times New Roman",serif;font-weight:700;letter-spacing:0}
+.year{font-variant-numeric:lining-nums tabular-nums}
+.eyebrow,.period-pill,.stats-grid,.hero{display:none}
+.card,.selector,.feature-panel,.compare-card,.source-card,.country-profile,.intro-note,.tl-wrap,.ctrl,.main-nav,.chip,.btn,.quiz-option,.how-grid>div,.relations,.compare-insight,.quiz-feedback{border-radius:3px}
+.card{border-left-width:3px}
+.ctrl,.cursor{box-shadow:none}
+.intro-note{border-left:1px solid var(--border)}
+.site-header{display:block;padding:8px 2px 12px;border-bottom:1px solid var(--border);margin-bottom:12px}
+.site-header h1{font-size:1.6rem}
+.main-nav{background:var(--bg);border:0;border-bottom:1px solid var(--border);border-radius:0;padding:0 0 4px;gap:2px}
+.nav-btn{border-radius:3px}.nav-btn.active{background:transparent;color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent)}
+.intro{max-width:720px;padding:6px 0 10px}.intro h2{font-size:1.5rem;margin:6px 0 10px}.intro p{color:var(--text);margin:0 0 14px}
+.toc{list-style:none;margin:0 0 16px;padding:0}.toc li{padding:9px 0;border-bottom:1px solid var(--border);color:var(--muted);font-size:.92rem}
+.linkbtn{background:none;border:0;color:var(--accent);font:inherit;font-weight:700;padding:0;margin-right:8px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.intro .note{font-size:.84rem;color:var(--muted)}
+.map-year{display:flex;align-items:center;gap:10px;margin:6px 0 10px}.map-year-num{font-size:1.8rem;color:var(--accent);min-width:4.2ch}.map-year input{flex:1;min-width:80px}
+.map-year .btn{min-width:44px}
+.rowcap{position:absolute;left:0;right:0;padding:0 4px;font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);line-height:15px;border-top:1px solid var(--border);pointer-events:none}
+.bar{border-color:rgba(255,255,255,.2)}
+.bar{min-width:10px}
+.bar .t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar.short{overflow:visible;padding:0}
+.bar.short .t{position:absolute;left:calc(100% + 6px);top:0;height:100%;display:flex;align-items:center;overflow:visible;color:var(--text);text-shadow:0 1px 3px #000}
+.bar.short.flip .t{left:auto;right:calc(100% + 6px)}
+@media(max-width:760px){.bar .t{display:none}}
+.axis{cursor:ew-resize;touch-action:none}.axis span{transition:opacity .12s}
+.cursor b{pointer-events:auto;cursor:grab;touch-action:none}.cursor b:active{cursor:grabbing}
+.leaflet-container{background:#8fa8b3}
+.state-label{background:transparent;border:0;box-shadow:none;color:#2a2318;font:600 11px Georgia,serif;text-shadow:0 0 3px rgba(255,255,255,.6);white-space:nowrap;padding:0}
+.leaflet-tooltip.state-label:before{display:none}.lowzoom .state-label{display:none}
+.modal{position:fixed;inset:0;z-index:100;background:rgba(10,8,5,.65);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal[hidden]{display:none}
+.modal-panel{position:relative;background:var(--card);border:1px solid var(--border);border-radius:4px;max-width:660px;width:100%;max-height:88vh;overflow:auto;padding:20px 22px}
+.modal-x{position:absolute;top:8px;right:10px;background:none;border:0;color:var(--muted);font-size:1.7rem;cursor:pointer;line-height:1}
+.modal-panel h3{margin:10px 0 8px;font-size:1.35rem}.modal-panel h4{margin:14px 0 4px;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.modal-panel p{margin:0 0 6px}.modal-tools{margin-top:14px}
+.tl-wrap{border:0;background:transparent}.tl{padding:8px 0 12px}
+.cd{border:0;border-bottom:1px solid var(--border);margin:22px 0 4px;padding-bottom:4px;font-size:.8rem;letter-spacing:.14em;color:var(--text)}
+.track{background:transparent;margin-bottom:2px}
+.rowcap{border-top:0;font-size:.6rem;color:var(--muted);opacity:.85}
+.bar{border:0!important;border-radius:2px;font-weight:500;opacity:.45;box-shadow:none}
+.bar.on{opacity:1;box-shadow:none;outline:1px solid rgba(255,255,255,.5)}
+.bar:hover{transform:none;opacity:.9}
+.bar.thin{font-size:0;padding:0}
+.cursor{border-left-width:1px;box-shadow:none}
+.axis{border-bottom:1px solid var(--border)}
+.card{background:transparent;border:0;border-bottom:1px solid var(--border);border-left:2px solid;border-radius:0;padding:12px 0 12px 14px}
+.badge{background:transparent!important;color:var(--muted);padding:0;margin-right:8px;font-weight:500}
+.ctrl{border-radius:0;box-shadow:none;background:var(--bg)}
+.legend{font-size:.75rem;opacity:.9}
+.map-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start}
+.history-map{height:min(70vh,620px)}
+.event-panel{border-left:1px solid var(--border);padding:0 0 0 14px;max-height:min(70vh,620px);overflow:auto;font-size:.92rem}
+.event-panel h3{font-size:1.1rem;margin:8px 0 4px}
+.ev-list{list-style:none;margin:0 0 10px;padding:0}
+.ev-list button{display:flex;gap:8px;align-items:baseline;width:100%;background:none;border:0;border-bottom:1px solid var(--border);color:var(--text);padding:8px 0;text-align:left;cursor:pointer;font:inherit}
+.ev-list i{width:8px;height:8px;border-radius:50%;flex:none}.ev-list small{margin-left:auto;color:var(--muted);white-space:nowrap}
+.ill img{width:100%;max-height:220px;object-fit:cover;border-radius:2px;margin:6px 0}
+.muted{color:var(--muted)}.small{font-size:.8rem}
+.wx a,.event-panel a{color:var(--accent)}
+@media(max-width:860px){.map-layout{grid-template-columns:1fr}.event-panel{border-left:0;padding:0;max-height:none}}
+.jump{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;font-size:.8rem;color:var(--muted)}.jump[hidden]{display:none}
+.jump .chip{min-height:32px;padding:4px 10px}
+.search{position:relative;margin-top:8px;max-width:380px}
+.search input{width:100%;background:var(--card);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:3px;font:inherit}
+#q-res{position:absolute;z-index:50;left:0;right:0;background:var(--card);border:1px solid var(--border);padding:4px 0}#q-res[hidden]{display:none}
+#q-res button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--text);padding:7px 10px;cursor:pointer;font:inherit}#q-res button:hover{background:var(--card2)}
+/* ===== Современный интерфейс ===== */
+:root{--bg:#0c0f14;--card:#141922;--card2:#1b212c;--text:#e9edf3;--muted:#8b95a7;--border:#252c38;--accent:#f2b64b}
+body{font-family:Inter,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text)}
+h1,h2,h3,.year,.map-year-num{font-family:inherit;letter-spacing:-.02em}
+.site-header{border:0;padding:18px 2px 8px}.site-header h1{font-size:2rem;font-weight:800}.site-header .sub{color:var(--muted);margin:2px 0 0}
+.main-nav{display:flex;gap:4px;padding:4px;background:var(--card);border:1px solid var(--border);border-radius:999px;width:max-content;max-width:100%;overflow-x:auto;margin:10px 0 12px}
+.nav-btn{border:0;border-radius:999px;padding:8px 16px;background:transparent;color:var(--muted);font-weight:600;box-shadow:none;white-space:nowrap}
+.nav-btn:hover{color:var(--text)}.nav-btn.active{background:var(--card2);color:var(--text);box-shadow:inset 0 0 0 1px var(--border)}
+.search input{border-radius:999px;padding:9px 16px}
+.intro h2{font-size:2.3rem;font-weight:800;letter-spacing:-.03em;margin:14px 0 10px}.intro p{max-width:680px;color:var(--muted);font-size:1.02rem}
+.toc{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:22px 0}
+.toc li{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;cursor:pointer;transition:border-color .15s,transform .15s}
+.toc li:hover{border-color:var(--accent);transform:translateY(-2px)}
+.linkbtn{font-size:1.05rem;font-weight:700;color:var(--text);text-decoration:none;text-align:left;margin:0}.linkbtn::after{content:" →";color:var(--accent)}
+.ctrl{background:rgba(20,25,34,.85);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.btn{background:var(--card2);border:1px solid var(--border);border-radius:10px;color:var(--text)}.btn:hover{border-color:var(--accent)}
+.year{font-size:2rem;font-weight:800;color:var(--accent)}
+.filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0 12px}.filters-label{font-size:.8rem;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+.chip{border-radius:999px;background:var(--card);border:1px solid var(--border)!important;border-left:1px solid var(--border)!important;padding:6px 14px;color:var(--text);min-height:34px;font-size:.85rem}
+.chips .chip{display:inline-flex;align-items:center;gap:8px}.chips .chip::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.chip[data-k=ruler]::before{background:#6e97c9}.chip[data-k=war]::before{background:#cf6a5c}.chip[data-k=rebellion]::before{background:#d9a64f}.chip[data-k=revolution]::before{background:#9f89c9}
+.chip.off{opacity:.4}
+.tl-wrap{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:4px 18px 8px}
+.cd{color:var(--text);border-bottom:1px solid var(--border);letter-spacing:.1em}
+.bar{border-radius:7px;font-weight:600;opacity:.5;cursor:pointer}
+.bar.on{opacity:1;outline:0;box-shadow:0 0 0 1.5px rgba(255,255,255,.55),0 6px 16px rgba(0,0,0,.35)}
+.cursor{border-left:2px solid var(--accent)}
+.cursor b{background:var(--accent);color:#14110d;font-weight:800;border-radius:999px}
+.selector,.feature-panel,.compare-card,.source-card,.country-profile,.intro-note{background:var(--card);border:1px solid var(--border);border-radius:16px}
+.history-map,.leaflet-container{border-radius:16px}
+.event-panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px 16px}
+.leaflet-popup-content-wrapper{border-radius:12px}
+@media(max-width:760px){.ctrl{border-radius:18px 18px 0 0;border-bottom:0}.site-header h1{font-size:1.5rem}.intro h2{font-size:1.7rem}}
+/* окно подробностей — по центру экрана */
+.dlg{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:20px;background:rgba(5,7,10,.72);backdrop-filter:blur(6px)}
+.dlg[hidden]{display:none}
+.dlg-card{position:relative;width:min(720px,100%);max-height:86vh;overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:28px 30px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.dlg-x{position:absolute;top:14px;right:16px;width:36px;height:36px;border-radius:50%;border:1px solid var(--border);background:var(--card2);color:var(--text);font-size:1.3rem;cursor:pointer;line-height:1}
+.dlg-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;padding-right:44px}
+.tag{font-size:.75rem;padding:3px 11px;border-radius:999px;background:var(--card2);color:var(--muted);border:1px solid var(--border)}
+.tag[style]{color:var(--text);border-color:var(--c);background:color-mix(in srgb,var(--c) 20%,transparent)}
+.dlg h2{margin:4px 0 14px;font-size:1.8rem;padding-right:44px}.dlg .lead{font-size:1.02rem}
+.dlg-sec{margin-top:14px;padding:14px 16px;background:var(--card2);border-radius:12px}
+.dlg-sec h4{margin:0 0 4px;font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}.dlg-sec p{margin:0}
+.dlg .ill img{width:100%;max-height:260px;object-fit:cover;border-radius:12px;margin:0 0 12px}
+.dlg-tools{margin-top:18px}.dlg a{color:var(--accent)}
+/* ===== О проекте ===== */
+.about{max-width:820px;margin:10px 0 30px}
+.about-kicker{color:var(--muted);font-size:.85rem;margin:0 0 6px}
+.about h2{font-size:1.7rem;line-height:1.25;margin:0 0 22px;font-weight:700;letter-spacing:-.01em}
+.about dl{margin:0;border-top:1px solid var(--border)}
+.about dl>div{display:grid;grid-template-columns:150px 1fr;gap:18px;padding:16px 0;border-bottom:1px solid var(--border)}
+.about dt{color:var(--muted);font-size:.9rem;padding-top:2px}.about dd{margin:0;line-height:1.65}
+.about ol{margin:0;padding-left:20px}.about li{margin:0 0 6px}
+.about .linkbtn{display:inline;font-size:inherit;font-weight:600;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.about .linkbtn::after{content:""}
+@media(max-width:640px){.about dl>div{grid-template-columns:1fr;gap:4px}.about h2{font-size:1.4rem}}
+/* убранные вкладки */
+#view-countries,#view-compare{display:none!important}
+/* изображения целиком, без обрезки */
+.ill{text-align:center;background:var(--card2);border-radius:12px;padding:6px;margin:0 0 12px}
+.ill img,.dlg .ill img,.event-panel .ill img{display:block;margin:0 auto;width:auto;max-width:100%;height:auto;max-height:min(60vh,520px);object-fit:contain;border-radius:8px}
+.ill a{display:block;cursor:zoom-in}
+</style>
+
+
+</head>
+<body>
+<div class="wrap">
+  <header class="site-header"><h1>Великие державы, 1800–1914</h1><p class="sub">Школьный проект по истории</p><div class="search"><input id="q" type="search" placeholder="Найти событие, войну, договор…" autocomplete="off"><div id="q-res" hidden></div></div></header>
+  <nav class="main-nav" aria-label="Главная навигация">
+    <button class="nav-btn active" data-view="home">О проекте</button>
+    <button class="nav-btn" data-view="timeline">Хронология</button>
+    <button class="nav-btn" data-view="map">Карта</button>
+    <button class="nav-btn" data-view="quiz">Викторина</button>
+    <button class="nav-btn" data-view="sources">Источники</button>
+  </nav>
+  <div class="jump" id="jump" hidden></div>
+  <main>
+  <section class="view active" id="view-home">
+    <article class="about">
+      <p class="about-kicker">Школьный проект по истории</p>
+      <h2>Создание интерактивного исторического атласа «Великие державы, 1800–1914»</h2>
+      <dl>
+        <div><dt>Проблема</dt><dd>В учебнике история каждой страны идёт отдельной главой. Из-за этого трудно понять, что происходило в разных странах одновременно и почему к 1914 году одни державы оказались сильнее других. Даты и связи между событиями приходится собирать самому.</dd></div>
+        <div><dt>Цель</dt><dd>Сделать сайт, где события девяти великих держав видны на одной шкале времени и на карте, с описаниями войн, реформ, революций и мирных договоров.</dd></div>
+        <div><dt>Задачи</dt><dd><ol>
+          <li>Выбрать главные события и правителей Китая, Японии, Великобритании, Франции, России, Германии, Австро-Венгрии, США и Италии.</li>
+          <li>Проверить даты и факты по учебникам и энциклопедиям.</li>
+          <li>Сделать шкалу с выбором года и карту с границами и территориальными изменениями.</li>
+          <li>Добавить к событиям подробности: причины, ход, итоги и договоры.</li>
+          <li>Дать одноклассникам попробовать сайт и пройти викторину, чтобы проверить, стало ли проще запоминать.</li>
+        </ol></dd></div>
+        <div><dt>Гипотеза</dt><dd>Если показать события разных стран на одной шкале и на карте, школьнику будет проще запомнить даты и увидеть связи между событиями, чем при чтении параграфов по отдельности.</dd></div>
+        <div><dt>Как пользоваться</dt><dd>В <button class="linkbtn" data-go="timeline">хронологии</button> двигайте ползунок года или нажимайте на полосы событий. На <button class="linkbtn" data-go="map">карте</button> видно, где всё происходило и как менялись границы. <button class="linkbtn" data-go="quiz">Викторина</button> помогает проверить себя, а поиск в шапке находит событие по названию.</dd></div>
+        <div><dt>Вывод</dt><dd>Если смотреть на страны одновременно, видно, что Китай и Япония столкнулись с давлением Запада в одни и те же десятилетия, но ответили по-разному. Япония после 1868 года провела реформы сверху и к 1905 году стала великой державой. Китай реформировал страну позже и под нажимом, а империя пала в 1911 году.</dd></div>
+        <div><dt>Ограничения</dt><dd>Подборка событий неполная, а границы на карте приблизительны. Даты стоит сверять с учебником. Откуда взяты данные, написано в разделе <button class="linkbtn" data-go="sources">«Источники»</button>.</dd></div>
+      </dl>
+    </article>
+  </section>
+
+  
+<section class="view" id="view-timeline">
+  <div class="view-heading"><span class="eyebrow">СОБЫТИЯ И ПРОЦЕССЫ</span><h2>Хронология 1800–1914</h2><p>Выберите год, страны и категории событий. Нажмите на полосу или карточку, чтобы узнать подробности.</p></div>
+  <div class="filters"><span class="filters-label">Показывать:</span><div class="chips" id="chips">
+    <button class="chip" data-k="ruler" style="border-left:4px solid #6e97c9">Правители</button>
+    <button class="chip" data-k="war" style="border-left:4px solid #cf6a5c">Войны</button>
+    <button class="chip" data-k="rebellion" style="border-left:4px solid #d9a64f">Восстания / кризисы</button>
+    <button class="chip" data-k="revolution" style="border-left:4px solid #9f89c9">Революции / реформы</button>
+  </div>
+</div>
+  <section class="selector">
+    <div class="selector-head"><strong>Страны на хронологии</strong><span id="selected-count">9 из 9 выбрано</span></div>
+    <div class="chips" id="countries"></div>
+    <div class="selector-actions"><button class="btn" id="all-countries">Выбрать все</button><button class="btn" id="no-countries">Снять выбор</button></div>
+  </section>
+  <div class="ctrl">
+    <div class="year" id="year">1800</div>
+    <button class="btn" id="pe" aria-label="Предыдущее событие">« событие</button>
+    <button class="btn" id="prev" aria-label="Год назад">‹</button>
+    <input type="range" id="slider" min="1800" max="1914" step="1" value="1800" aria-label="Год">
+    <button class="btn" id="next" aria-label="Год вперёд">›</button>
+    <button class="btn" id="ne" aria-label="Следующее событие">событие »</button>
+    <button class="btn" id="play">Пуск</button>
+  </div>
+
+  <div class="tl-wrap"><div class="tl"><div class="plot" id="plot">
+    <div class="axis" id="axis"></div>
+  </div></div></div>
+
+  <div hidden><h2>Что происходило в <span id="h-year">1800</span> году</h2>
+    <div class="cols" id="country-cards"></div></div>
+  </section>
+
+<section class="view" id="view-map">
+<section class="feature-panel map-panel">
+<h2>Историческая карта событий</h2>
+<p class="feature-note">Двигайте год ползунком. Нажмите на маркер или на событие в списке справа: на карте подсветится место действия, а справа появятся иллюстрация и подробности. Пунктиром показаны территориальные изменения по договорам.</p>
+<div class="map-year"><span id="map-year" class="map-year-num">1800</span><button class="btn" id="map-prev" aria-label="Год назад">‹</button><input type="range" id="map-slider" min="1800" max="1914" step="1" value="1800" aria-label="Год на карте"><button class="btn" id="map-next" aria-label="Год вперёд">›</button></div>
+<div class="map-controls"><label><input type="checkbox" id="borders-toggle" checked> Исторические территории</label> <label><input type="checkbox" id="changes-toggle" checked> Территориальные изменения по договорам</label></div>
+<div class="map-layout"><div id="history-map" class="history-map" role="application" aria-label="Интерактивная карта исторических событий"></div><aside id="event-panel" class="event-panel" aria-live="polite"></aside></div>
+<div id="map-legend" class="map-legend"></div>
+<div id="map-status" class="map-status">Загрузка карты… Для подложки, маркеров и исторических границ требуется подключение к интернету.</div>
+</section>
+</section>
+<section class="view" id="view-compare">
+<section class="feature-panel">
+<h2>Сравнение двух стран</h2>
+<p class="feature-note">Сравните типы и количество событий за любой отрезок 1800–1914 годов.</p>
+<div class="compare-controls">
+<label>Первая страна<select id="compare-a"></select></label>
+<label>Вторая страна<select id="compare-b"></select></label>
+<label>С <input id="compare-from" type="number" min="1800" max="1914" value="1800"></label>
+<label>По <input id="compare-to" type="number" min="1800" max="1914" value="1914"></label>
+<button class="btn" id="compare-go">Сравнить</button>
+</div><div id="compare-result"></div>
+</section>
+</section>
+<section class="view" id="view-quiz">
+<section class="feature-panel">
+<h2>Проверь знания</h2>
+<p class="feature-note">Викторина по истории всех девяти держав за 1800–1914 годы.</p>
+<div id="quiz-box"></div>
+</section>
+</section>
+
+<section class="view" id="view-countries">
+  <div class="view-heading"><span class="eyebrow">ДЕВЯТЬ ИСТОРИЙ</span><h2>Великие державы</h2><p>Выберите государство, чтобы оставить его события на временной шкале.</p></div>
+  <div class="country-directory" id="country-directory"></div>
+</section>
+
+<section class="view" id="view-sources">
+  <div class="view-heading"><span class="eyebrow">ДЛЯ ДАЛЬНЕЙШЕГО ИЗУЧЕНИЯ</span><h2>Источники и примечания</h2><p>Атлас помогает ориентироваться в событиях, но не заменяет проверку по историческим публикациям и документам.</p></div>
+  <div class="source-grid">
+    <article class="source-card"><strong>Encyclopaedia Britannica</strong><p>Справочные статьи о странах, правителях, войнах и политических процессах.</p><a href="https://www.britannica.com/" target="_blank" rel="noopener">Открыть Britannica ↗</a></article>
+    <article class="source-card"><strong>Library of Congress</strong><p>Исторические документы, фотографии, карты и цифровые коллекции.</p><a href="https://www.loc.gov/" target="_blank" rel="noopener">Открыть библиотеку ↗</a></article>
+    <article class="source-card"><strong>Historical Basemaps</strong><p>Набор исторических географических данных, используемый для реконструкции границ.</p><a href="https://github.com/aourednik/historical-basemaps" target="_blank" rel="noopener">Открыть набор данных ↗</a></article>
+  </div>
+  <div class="intro-note"><strong>Как читать карту</strong><p>Исторические границы являются реконструкцией и могут быть приблизительными или спорными. Для части событий координаты обозначают регион или центр страны, а не точное место. Географическая подложка и исторические данные загружаются из внешних источников при наличии интернета.</p></div>
+</section>
+</main>
+<footer class="site-footer">Исторический атлас великих держав · 1800–1914 <span>Учебный проект</span></footer>
+
+</div>
+
+<script>
+(function(){
+  var sources=[
+    'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js',
+    'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+  ];
+  var index=0;
+  function loadNext(){
+    if(index>=sources.length){
+      var status=document.getElementById('map-status');
+      if(status)status.textContent='Не удалось загрузить библиотеку интерактивной карты. Проверьте подключение к интернету и обновите страницу.';
+      return;
+    }
+    var script=document.createElement('script');
+    script.src=sources[index++];
+    script.onload=function(){
+      if(window.renderMap)window.renderMap();
+      else window.__leafletLoaded=true;
+    };
+    script.onerror=loadNext;
+    document.head.appendChild(script);
+  }
+  loadNext();
+})();
+</script>
+<script>
+const S=1800,E=1914,T=E-S;
+const C={ruler:'#6e97c9',war:'#cf6a5c',rebellion:'#d9a64f',revolution:'#9f89c9'};
+const countries=[
+ {id:'jp',name:'Япония',short:'Япония'}, {id:'cn',name:'Китай',short:'Китай'},
+ {id:'gb',name:'Великобритания',short:'Британия'}, {id:'fr',name:'Франция',short:'Франция'},
+ {id:'ru',name:'Российская империя',short:'Россия'}, {id:'de',name:'Пруссия / Германия',short:'Германия'},
+ {id:'at',name:'Австрия / Австро-Венгрия',short:'Австрия'}, {id:'us',name:'США',short:'США'}, {id:'it',name:'Италия',short:'Италия'}
+];
+// [страна, название, начало, конец, исторические даты, категория, подпись, описание]
+const raw=[
+// Япония
+['jp','Сёгун Токугава Иэнари',1800,1837,'1787–1837','ruler','Сёгунат Токугава','Период относительной стабильности, роста городской культуры и одновременно усиления финансовых трудностей сёгуната.'],
+['jp','Поздний сёгунат: Иэёси, Иэсада и Ёсинобу',1837,1868,'1837–1868','ruler','Кризис сёгуната','Давление западных держав, неравноправные договоры и внутренний конфликт привели к падению власти сёгунов.'],
+['jp','Император Мэйдзи',1868,1912,'1868–1912','ruler','Японская империя','Эпоха централизации, индустриализации, создания современной армии и превращения Японии в великую державу.'],
+['jp','Император Тайсё',1912,1914,'1912–1926','ruler','Японская империя','Начало эпохи Тайсё; усиливается роль партий и парламента.'],
+['jp','Прибытие эскадры Перри',1853,1854,'1853–1854','revolution','Открытие страны','Американская экспедиция коммодора Перри добилась открытия японских портов для внешней торговли.'],
+['jp','Реставрация Мэйдзи и война Босин',1868,1869,'1868–1869','revolution','Революция и гражданская война','Восстановление власти императора, поражение сторонников сёгуната и начало масштабных государственных реформ.'],
+['jp','Сацумское восстание',1877,1877.9,'1877','rebellion','Восстание самураев','Крупное выступление бывших самураев против реформ правительства; подавлено императорской армией.'],
+['jp','Конституция Мэйдзи',1889,1890,'1889','revolution','Конституционная реформа','Принята конституция, учреждены парламент и конституционная система с сильной властью императора.'],
+['jp','Первая японо-китайская война',1894,1895.8,'1894–1895','war','Война за влияние в Корее','Победа Японии над империей Цин; по Симоносекскому договору Япония получила Тайвань и Пэнху.'],
+['jp','Русско-японская война',1904,1905.8,'1904–1905','war','Война с Россией','Победа Японии укрепила её позиции в Корее и Южной Маньчжурии; по Портсмутскому миру получена южная часть Сахалина.'],
+['jp','Аннексия Кореи',1910,1911,'1910','war','Экспансия','Япония официально включила Корею в состав своей империи.'],
+// Китай
+['cn','Император Цзяцин',1800,1820,'1796–1820','ruler','Династия Цин','Борьба с коррупцией и подавление восстания Белого лотоса; постепенно нарастают финансовые и социальные проблемы.'],
+['cn','Император Даогуан',1820,1850,'1820–1850','ruler','Династия Цин','Правление пришлось на опиумный кризис и Первую опиумную войну.'],
+['cn','Император Сяньфэн',1850,1861,'1850–1861','ruler','Династия Цин','При нём произошли Тайпинское восстание и Вторая опиумная война.'],
+['cn','Цыси и поздняя Цин',1861,1908,'1861–1908','ruler','Фактическая правительница','Цыси была ключевой фигурой при дворе; период отмечен реформами, внешними поражениями и борьбой за сохранение династии.'],
+['cn','Регент Цзайфэн и император Пу И',1908,1912,'1908–1912','ruler','Конец империи','Революция 1911 года привела к отречению последнего императора и завершению правления Цин.'],
+['cn','Восстание Белого лотоса',1796,1804,'1796–1804','rebellion','Крестьянское восстание','Большое восстание в центральных провинциях Китая, подавление которого истощило казну Цин.'],
+['cn','Первая опиумная война',1839,1842,'1839–1842','war','Война с Великобританией','Поражение Цин привело к Нанкинскому договору, открытию портов и уступке Гонконга Великобритании.'],
+['cn','Восстание тайпинов',1850,1864,'1850–1864','rebellion','Гражданская война','Масштабное религиозно-социальное восстание, создавшее государство тайпинов с центром в Нанкине.'],
+['cn','Восстание няньцзюней',1851,1868,'1851–1868','rebellion','Крестьянское восстание','Длительное восстание в Северном Китае, ослабившее империю Цин.'],
+['cn','Вторая опиумная война',1856,1860,'1856–1860','war','Война с Великобританией и Францией','Англо-французские войска заняли Пекин; договоры расширили иностранные торговые и дипломатические привилегии.'],
+['cn','Дунганское восстание',1862,1877,'1862–1877','rebellion','Восстание в Северо-Западном Китае','Крупный конфликт в северо-западных провинциях империи Цин.'],
+['cn','Франко-китайская война',1884,1885,'1884–1885','war','Война с Францией','Поражение Китая закрепило французское господство во Вьетнаме.'],
+['cn','Японо-китайская война',1894,1895,'1894–1895','war','Война с Японией','Поражение Цин привело к потере Тайваня и ослаблению китайского влияния в Корее.'],
+['cn','Боксёрское восстание',1899,1901,'1899–1901','rebellion','Антииностранное восстание','Восстание против иностранного влияния подавлено международной коалицией; Китай обязали выплатить контрибуцию.'],
+['cn','Синьхайская революция',1911,1912,'1911–1912','revolution','Падение монархии','Свержение династии Цин и провозглашение Китайской республики.'],
+// Великобритания
+['gb','Георг III',1800,1820,'1760–1820','ruler','Ганноверская династия','Правление охватывает наполеоновские войны и утрату американских колоний (до рассматриваемого периода).'],
+['gb','Георг IV и Вильгельм IV',1820,1837,'1820–1837','ruler','Ганноверская династия','Период послевоенных реформ и расширения промышленного общества.'],
+['gb','Королева Виктория',1837,1901,'1837–1901','ruler','Викторианская эпоха','Расцвет промышленной и морской мощи, расширение Британской империи и парламентских реформ.'],
+['gb','Эдуард VII',1901,1910,'1901–1910','ruler','Саксен-Кобург-Готская династия','Период дипломатического сближения с Францией и Россией, укрепления Антанты.'],
+['gb','Георг V',1910,1914,'1910–1936','ruler','Виндзорская династия','К началу Первой мировой войны Великобритания была крупнейшей колониальной и морской державой.'],
+['gb','Наполеоновские войны',1803,1815,'1803–1815','war','Война с Францией','Великобритания возглавляла коалиции против Наполеона; победа при Ватерлоо закрепила её ведущие позиции в Европе.'],
+['gb','Отмена работорговли',1807,1807.9,'1807','revolution','Законодательная реформа','Парламент запретил британскую работорговлю; рабство в большей части империи отменено законом 1833 года.'],
+['gb','Парламентская реформа',1832,1832.9,'1832','revolution','Избирательная реформа','Реформа перераспределила места в парламенте и расширила электорат, став важным этапом демократизации.'],
+['gb','Крымская война',1853,1856,'1853–1856','war','Война против России','Великобритания вместе с Францией и Османской империей выступила против России.'],
+['gb','Восстание в Индии',1857,1858,'1857–1858','rebellion','Индийское восстание','Крупное восстание против Ост-Индской компании; после его подавления управление Индией перешло короне.'],
+['gb','Создание Антанты',1904,1907,'1904–1907','revolution','Дипломатические соглашения','Соглашения с Францией (1904) и Россией (1907) оформили основу Тройственного согласия.'],
+// Франция
+['fr','Наполеон Бонапарт',1804,1814,'1799–1814/15','ruler','Первая империя','Наполеон стал императором в 1804 году; реформировал государство и вёл масштабные войны в Европе.'],
+['fr','Реставрация Бурбонов',1814,1830,'1814–1830','ruler','Монархия','После падения Наполеона восстановлена монархия; режим пережил революцию 1830 года.'],
+['fr','Июльская монархия',1830,1848,'1830–1848','ruler','Луи-Филипп','Конституционная монархия завершилась революцией 1848 года.'],
+['fr','Вторая республика',1848,1852,'1848–1852','ruler','Республика','Провозглашена после революции 1848 года; президент Луи-Наполеон совершил переворот.'],
+['fr','Наполеон III',1852,1870,'1852–1870','ruler','Вторая империя','Модернизация Парижа и промышленный рост; поражение в войне с Пруссией привело к падению режима.'],
+['fr','Третья республика',1870,1914,'1870–1940','ruler','Республика','Республиканский режим пережил кризисы и укрепил колониальную империю Франции.'],
+['fr','Наполеоновские войны',1803,1815,'1803–1815','war','Европейские войны','Франция вела войны почти со всеми крупными европейскими державами; завершились поражением Наполеона.'],
+['fr','Революция 1830 года',1830,1830.9,'1830','revolution','Июльская революция','Свержение Карла X и установление Июльской монархии.'],
+['fr','Революция 1848 года',1848,1848.9,'1848','revolution','Февральская революция','Свержение Луи-Филиппа и провозглашение Второй республики.'],
+['fr','Крымская война',1853,1856,'1853–1856','war','Война против России','Франция выступила союзником Великобритании и Османской империи против России.'],
+['fr','Франко-прусская война',1870,1871,'1870–1871','war','Война с Пруссией','Поражение Франции, пленение Наполеона III, провозглашение республики и потеря Эльзаса-Лотарингии.'],
+['fr','Парижская коммуна',1871,1871.4,'1871','rebellion','Революционное восстание','Радикальное самоуправление в Париже после поражения во франко-прусской войне было подавлено правительственными войсками.'],
+['fr','Колониальная экспансия',1881,1914,'1881–1914','war','Имперское расширение','Франция расширила владения в Северной и Западной Африке, Индокитае и других регионах.'],
+// Россия
+['ru','Александр I',1801,1825,'1801–1825','ruler','Император','Правил во время наполеоновских войн; после победы над Наполеоном Россия стала одной из ведущих держав Европы.'],
+['ru','Николай I',1825,1855,'1825–1855','ruler','Император','Укреплял самодержавие; его правление завершилось поражением в Крымской войне.'],
+['ru','Александр II',1855,1881,'1855–1881','ruler','Император-реформатор','Провёл отмену крепостного права (1861) и ряд судебных, земских и военных реформ.'],
+['ru','Александр III',1881,1894,'1881–1894','ruler','Император','Период контрреформ, индустриального роста и укрепления союза с Францией.'],
+['ru','Николай II',1894,1914,'1894–1917','ruler','Последний император','Правление отмечено индустриализацией, революцией 1905 года и ростом политического кризиса.'],
+['ru','Отечественная война 1812 года',1812,1812.9,'1812','war','Война с Наполеоном','Вторжение Великой армии Наполеона завершилось отступлением французов и стало поворотным моментом кампании.'],
+['ru','Восстание декабристов',1825,1825.9,'1825','rebellion','Дворянское выступление','Попытка группы офицеров и дворян добиться политических преобразований после смерти Александра I.'],
+['ru','Кавказская война',1817,1864,'1817–1864','war','Кавказ','Длительная война завершилась включением Северо-Западного Кавказа в состав Российской империи.'],
+['ru','Крымская война',1853,1856,'1853–1856','war','Война с коалицией','Поражение выявило технологическое и административное отставание и ускорило реформы.'],
+['ru','Отмена крепостного права',1861,1861.9,'1861','revolution','Великая реформа','Манифест Александра II освободил крестьян от личной зависимости, хотя земельные и выкупные вопросы сохранялись.'],
+['ru','Русско-турецкая война',1877,1878,'1877–1878','war','Война с Османской империей','Победа России способствовала освобождению ряда балканских народов; условия пересмотрены Берлинским конгрессом.'],
+['ru','Революция 1905–1907 годов',1905,1907,'1905–1907','revolution','Первая русская революция','Массовые выступления привели к созданию Государственной думы и ограниченным политическим преобразованиям.'],
+['ru','Русско-японская война',1904,1905,'1904–1905','war','Война с Японией','Поражение России привело к потере влияния в Корее и Южной Маньчжурии и усилило внутренний кризис.'],
+// Германия / Пруссия
+['de','Фридрих Вильгельм III',1800,1840,'1797–1840','ruler','Король Пруссии','Пруссия потерпела поражение от Наполеона, затем участвовала в освободительных войнах и начала реформы.'],
+['de','Фридрих Вильгельм IV',1840,1861,'1840–1861','ruler','Король Пруссии','Правление сопровождалось революцией 1848 года и неудачной попыткой объединения Германии сверху.'],
+['de','Вильгельм I и канцлер Бисмарк',1861,1888,'1861–1888','ruler','Объединение Германии','Пруссия объединила германские государства; в 1871 году провозглашена Германская империя.'],
+['de','Фридрих III',1888,1888.5,'1888','ruler','Император Германии','Правил около 99 дней в «году трёх императоров».'],
+['de','Вильгельм II',1888,1914,'1888–1918','ruler','Германская империя','Период активной индустриализации, военно-морского строительства и обострения соперничества с другими державами.'],
+['de','Освободительные войны',1813,1815,'1813–1815','war','Против Наполеона','Пруссия вступила в коалицию против Наполеона; победа способствовала восстановлению её положения.'],
+['de','Революция в германских государствах',1848,1849,'1848–1849','revolution','Весна народов','Либеральные и национальные движения потребовали конституций и объединения Германии; революция потерпела поражение.'],
+['de','Война с Данией',1864,1864.9,'1864','war','Шлезвиг-Гольштейн','Пруссия и Австрия победили Данию в споре о герцогствах.'],
+['de','Австро-прусская война',1866,1866.9,'1866','war','Борьба за лидерство','Победа Пруссии исключила Австрию из германских дел и открыла путь к объединению Германии.'],
+['de','Франко-прусская война',1870,1871,'1870–1871','war','Война с Францией','Победа позволила провозгласить Германскую империю в Версале в январе 1871 года.'],
+['de','Провозглашение Германской империи',1871,1871.5,'1871','revolution','Объединение Германии','Германские государства объединились под руководством Пруссии; король Вильгельм I стал императором.'],
+// Австрия / Австро-Венгрия
+['at','Франц II / Франц I',1800,1835,'1792–1835','ruler','Габсбургская монархия','Император Священной Римской империи, а с 1804 года — император Австрии; после 1806 года Священная Римская империя прекратила существование.'],
+['at','Фердинанд I',1835,1848,'1835–1848','ruler','Австрийская империя','Правление завершилось революциями 1848 года и отречением императора.'],
+['at','Франц Иосиф I',1848,1914,'1848–1916','ruler','Австрия / Австро-Венгрия','Долгое правление включало поражения от Пруссии и Италии, компромисс 1867 года и усиление национальных противоречий.'],
+['at','Наполеоновские войны',1803,1815,'1803–1815','war','Войны с Францией','Австрия неоднократно воевала с Наполеоном; после поражений государство прошло через глубокую перестройку.'],
+['at','Революция 1848 года',1848,1849,'1848–1849','revolution','Весна народов','Восстания в Вене, Венгрии и других землях вынудили Меттерниха уйти и поставили монархию на грань распада.'],
+['at','Австро-прусская война',1866,1866.9,'1866','war','Поражение от Пруссии','Поражение при Садовой исключило Австрию из борьбы за объединение Германии.'],
+['at','Австро-венгерский компромисс',1867,1867.9,'1867','revolution','Создание дуалистической монархии','Империя преобразована в Австро-Венгрию с двумя правительствами и общим монархом.'],
+['at','Оккупация Боснии и Герцеговины',1878,1878.9,'1878','war','Балканская политика','По решениям Берлинского конгресса Австро-Венгрия получила право оккупировать Боснию и Герцеговину.'],
+['at','Аннексия Боснии и Герцеговины',1908,1908.9,'1908','war','Боснийский кризис','Аннексия вызвала международный кризис и обострила отношения с Сербией и Россией.'],
+// США
+['us','Джон Адамс и Томас Джефферсон',1800,1809,'1797–1809','ruler','Ранние президенты','Молодая республика укрепляла институты и расширяла территорию на континенте.'],
+['us','Джеймс Мэдисон и Джеймс Монро',1809,1825,'1809–1825','ruler','Ранние президенты','Война 1812 года с Великобританией и формирование доктрины Монро.'],
+['us','Эндрю Джексон и последующие президенты',1829,1861,'1829–1861','ruler','Расширение США','Период территориального расширения, роста противоречий вокруг рабства и усиления секционного конфликта.'],
+['us','Авраам Линкольн',1861,1865,'1861–1865','ruler','Гражданская война','Сохранил Союз и добился отмены рабства в ходе Гражданской войны.'],
+['us','Реконструкция и индустриальный рост',1865,1898,'1865–1898','ruler','Послевоенная республика','После Гражданской войны США быстро индустриализировались и стали крупной экономикой.'],
+['us','Уильям Мак-Кинли и Теодор Рузвельт',1897,1909,'1897–1909','ruler','Мировая держава','США усилили международную роль и стали активнее участвовать в делах Карибского бассейна и Тихого океана.'],
+['us','Война 1812 года',1812,1815,'1812–1815','war','Война с Великобританией','Военный конфликт завершился Гентским миром без существенных территориальных изменений.'],
+['us','Доктрина Монро',1823,1823.9,'1823','revolution','Внешнеполитическая доктрина','США заявили о неприятии дальнейшей европейской колонизации и вмешательства в дела Америк.'],
+['us','Гражданская война',1861,1865,'1861–1865','war','Север против Юга','Победа Союза сохранила единство страны и привела к отмене рабства.'],
+['us','Покупка Аляски',1867,1867.9,'1867','revolution','Территориальное расширение','США приобрели Аляску у Российской империи.'],
+['us','Испано-американская война',1898,1898.9,'1898','war','Война с Испанией','Победа США привела к переходу Пуэрто-Рико, Гуама и Филиппин под американский контроль; Куба оказалась под сильным влиянием США.'],
+['us','Строительство Панамского канала',1904,1914,'1904–1914','revolution','Инфраструктура и влияние','США поддержали отделение Панамы от Колумбии и построили канал, открытый для судоходства в 1914 году.'],
+// Италия
+['it','Раздробленные итальянские государства',1800,1848,'до 1848','ruler','До объединения','Итальянский полуостров был разделён между королевствами, герцогствами и владениями Австрии.'],
+['it','Виктор Эммануил II',1849,1878,'1849–1878','ruler','Король Сардинии, затем Италии','Под руководством Пьемонта-Сардинии произошло объединение большей части Италии.'],
+['it','Умберто I',1878,1900,'1878–1900','ruler','Король Италии','Молодое королевство развивало промышленность и колониальную политику, сталкиваясь с социальными конфликтами.'],
+['it','Виктор Эммануил III',1900,1914,'1900–1946','ruler','Король Италии','Италия укрепляла позиции в Европе и Средиземноморье; в 1914 году сохраняла формальный нейтралитет.'],
+['it','Революции 1848 года',1848,1849,'1848–1849','revolution','Рисорджименто','Национальные и либеральные восстания против местных монархов и австрийского господства потерпели поражение.'],
+['it','Вторая война за независимость',1859,1859.9,'1859','war','Война с Австрией','Франко-сардинская победа ослабила австрийское господство в Северной Италии.'],
+['it','Экспедиция Тысячи и объединение Италии',1860,1861,'1860–1861','revolution','Создание королевства','Поход Гарибальди и присоединения территорий привели к провозглашению Королевства Италия в 1861 году.'],
+['it','Присоединение Венеции',1866,1866.9,'1866','war','Третья война за независимость','После войны Австрии с Пруссией Венеция перешла к Италии.'],
+['it','Присоединение Рима',1870,1870.9,'1870','revolution','Завершение объединения','Итальянские войска заняли Рим; город стал столицей объединённого государства.'],
+['it','Итало-эфиопская война',1895,1896,'1895–1896','war','Колониальная экспансия','Поражение Италии при Адуа стало крупной победой африканского государства над европейской колониальной державой.'],
+['it','Итало-турецкая война',1911,1912,'1911–1912','war','Война за Ливию','Италия захватила Триполитанию и Киренаику, позднее объединённые в колонию Ливия.']
+];
+const D=raw.map(a=>({country:a[0],title:a[1],start:a[2],end:a[3],real:a[4],type:a[5],tag:a[6],desc:a[7]}));
+const TREATIES=[];
+[
+[['cn','gb'],'Нанкинский договор',1842.6,1842.9,'1842','Завершил Первую опиумную войну: Китай уступил Гонконг, открыл порты для иностранной торговли и выплатил контрибуцию.'],
+[['jp','us'],'Договор Канагавы',1854.2,1854.5,'1854','Первый договор Японии с США: открыты порты Симода и Хакодатэ, закончилась политика самоизоляции.'],
+[['cn','ru'],'Айгуньский договор',1858.4,1858.6,'1858','Китай уступил России левый берег Амура.'],
+[['cn','gb','fr'],'Пекинская конвенция',1860.8,1860.95,'1860','Завершила Вторую опиумную войну: открыты новые порты, разрешены иностранные посольства, Британия получила Коулун.'],
+[['gb','us'],'Гентский договор',1814.9,1815,'1814','Закончил англо-американскую войну 1812 года без изменения границ.'],
+[['ru','fr','de'],'Тильзитский мир',1807.5,1807.6,'1807','Мир между Россией и Францией; Пруссия потеряла значительную часть территории.'],
+[['fr','gb','ru'],'Парижский мир 1856 года',1856.2,1856.3,'1856','Завершил Крымскую войну: Россия лишилась права держать военный флот на Чёрном море.'],
+[['at','de'],'Пражский мир',1866.6,1866.7,'1866','Закончил Австро-прусскую войну: Австрия вышла из Германского союза, лидерство в Германии перешло к Пруссии.'],
+[['fr','de'],'Франкфуртский мир',1871.4,1871.5,'1871','Франция уступила Эльзас и часть Лотарингии и выплатила Германии контрибуцию.'],
+[['jp'],'Канхваский договор 1876 года',1876.1,1876.2,'1876','Япония навязала Корее неравноправный договор и открыла её порты: первый шаг к закреплению в Корее.'],
+[['jp','cn'],'Симоносекский договор',1895.3,1895.4,'1895','Китай признал независимость Кореи, уступил Тайвань и выплатил Японии огромную контрибуцию.'],
+[['us'],'Парижский договор 1898 года',1898.9,1899,'1898','Испания уступила США Пуэрто-Рико, Гуам и Филиппины; Куба вышла из-под власти Испании.'],
+[['jp','gb'],'Англо-японский союз',1902.1,1914,'1902–1923','Союз Японии с Британией: подтвердил статус Японии как великой державы.'],
+[['jp','ru'],'Портсмутский мир',1905.7,1905.8,'1905','Россия признала интересы Японии в Корее и уступила Южный Сахалин и аренду Ляодуна.']
+].forEach(t=>t[0].forEach(c=>TREATIES.push({country:c,title:t[1],start:t[2],end:t[3],real:t[4],type:'treaty',tag:'Договор',desc:t[5]})));
+const $=id=>document.getElementById(id),plot=$('plot'),axis=$('axis'),slider=$('slider');
+const pct=y=>((y-S)/T)*100, selected=new Set(countries.map(c=>c.id)), hiddenTypes=new Set();
+for(let y=S;y<=1910;y+=10){const el=document.createElement('span');el.textContent=y;el.style.left=pct(y)+'%';axis.appendChild(el)}
+const last=document.createElement('span');last.textContent='1914';last.style.left='100%';last.style.transform='translateX(-100%)';axis.appendChild(last);
+countries.forEach(c=>{const h=document.createElement('div');h.className='cd';h.dataset.country=c.id;h.textContent=c.name;plot.appendChild(h);const track=document.createElement('div');track.className='track';track.id='track-'+c.id;track.dataset.country=c.id;plot.appendChild(track)});
+const cursor=document.createElement('div');cursor.className='cursor';cursor.innerHTML='<b id="cy"></b>';plot.appendChild(cursor);
+const GROUPS=[['ruler','Правители'],['war','Войны'],['treaty','Договоры и союзы'],['rebellion','Восстания и кризисы'],['revolution','Реформы и революции']];
+function mkRow(track,items,name,color){
+ const cap=document.createElement('div');cap.className='rowcap';cap.textContent=name;track.appendChild(cap);
+ items.forEach(d=>{const b=document.createElement('div');b.className='bar';
+  const left=Math.max(S,d.start),right=Math.min(E,d.end);d.l=left;d.r=right;
+  b.style.left=pct(left)+'%';b.style.width=((right-left)/T*100)+'%';b.style.background=color;
+  b.innerHTML='<span class="t">'+esc(d.title)+'</span>';b.title=d.title+' ('+d.real+')';
+  b.addEventListener('click',ev=>{ev.stopPropagation();if(window.openEvent)openEvent(d)});track.appendChild(b);d.el=b});
+ return {cap,items:items.slice().sort((x,y)=>x.start-y.start)};
+}
+const trackInfo=[],lay760=matchMedia('(max-width:760px)');
+countries.forEach(c=>{const track=$('track-'+c.id),info=[];
+ GROUPS.forEach(([k,name])=>{const items=D.filter(d=>d.country===c.id&&d.type===k);if(items.length)info.push(mkRow(track,items,name,C[k]))});
+ trackInfo.push({track,info})});
+function layoutTracks(){
+ const m=lay760.matches,RH=m?10:34,CH=m?0:16,GAP=m?3:4,W=plot.clientWidth;if(!W)return;
+ const ppy=W/T;
+ trackInfo.forEach(({track,info})=>{let y=2;
+  info.forEach(g=>{g.cap.style.display=m?'none':'block';g.cap.style.top=y+'px';y+=CH;
+   const ends=[],ln=[];
+   g.items.forEach(d=>{const x1=(d.l-S)*ppy,x2=x1+Math.max((d.r-d.l)*ppy,10);
+    let lane=ends.findIndex(e=>e<=x1+1);if(lane<0){lane=ends.length;ends.push(x2)}else ends[lane]=x2;ln.push(lane)});
+   const n=Math.max(ends.length,1),lh=RH/n,hh=Math.max(Math.floor(lh)-(n>1?1:0),3);
+   g.items.forEach((d,i)=>{d.el.style.top=(y+ln[i]*lh)+'px';d.el.style.height=hh+'px';d.el.classList.toggle('thin',!m&&hh<16)});
+   y+=RH+GAP});
+  track.style.height=Math.max(y,24)+'px'})}
+let lastW=0;new ResizeObserver(()=>{const w=plot.clientWidth;if(w&&w!==lastW){lastW=w;layoutTracks()}}).observe(plot);
+lay760.addEventListener('change',layoutTracks);layoutTracks();
+const countryBox=$('countries');
+countries.forEach(c=>{const b=document.createElement('button');b.className='chip';b.dataset.country=c.id;b.textContent=c.name;b.addEventListener('click',()=>{selected.has(c.id)?selected.delete(c.id):selected.add(c.id);b.classList.toggle('off',!selected.has(c.id));set(+slider.value);updateCount()});countryBox.appendChild(b)});
+function updateCount(){$('selected-count').textContent=selected.size+' из '+countries.length+' выбрано'}
+$('all-countries').onclick=()=>{countries.forEach(c=>selected.add(c.id));countryBox.querySelectorAll('.chip').forEach(b=>b.classList.remove('off'));set(+slider.value);updateCount()};
+$('no-countries').onclick=()=>{selected.clear();countryBox.querySelectorAll('.chip').forEach(b=>b.classList.add('off'));set(+slider.value);updateCount()};
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;hiddenTypes.has(k)?hiddenTypes.delete(k):hiddenTypes.add(k);b.classList.toggle('off',hiddenTypes.has(k));set(+slider.value)});
+const active=(d,y)=>d.start<=y+.99&&d.end>=y;
+function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+const relationRules=[
+['Первая опиумная война',['Вторая опиумная война','Самоусиление'],'Поражение Цин усилило иностранное давление и стало стимулом для последующих попыток модернизации.'],
+['Прибытие эскадры Перри',['Реставрация Мэйдзи','Договор Канагавы'],'Открытие портов ускорило кризис сёгуната и политические преобразования в Японии.'],
+['Реставрация Мэйдзи',['Первая японо-китайская война','Русско-японская война'],'Модернизация укрепила государственные и военные возможности Японии.'],
+['Русско-японская война',['Революция 1905–1907 годов','Аннексия Кореи'],'Поражение России усилило внутренний кризис, а Япония укрепила позиции в Восточной Азии.'],
+['Франко-прусская война',['Провозглашение Германской империи','Третья республика'],'Поражение Франции сопровождалось падением Второй империи и завершением объединения Германии.'],
+['Австро-прусская война',['Провозглашение Германской империи','Австро-венгерский компромисс'],'Прусская победа исключила Австрию из германских дел и ускорила перестройку монархии Габсбургов.'],
+['Отечественная война 1812 года',['Освободительные войны'],'Отступление Наполеона из России стало поворотом кампании и укрепило антифранцузскую коалицию.'],
+['Отмена крепостного права',['Великие реформы'],'Освобождение крестьян стало частью более широкой модернизации Российской империи.'],
+['Гражданская война',['Реконструкция и индустриальный рост'],'Сохранение Союза и отмена рабства предшествовали послевоенной перестройке и ускоренной индустриализации.'],
+['Вторая война за независимость',['Экспедиция Тысячи и объединение Италии','Присоединение Венеции'],'Ослабление австрийского контроля помогло процессу объединения Италии.'],
+['Таможенный союз',['Провозглашение Германской империи'],'Экономическое сближение германских государств стало одной из предпосылок политического объединения.'],
+['Создание Антанты',['Антанта кордиаль'],'Дипломатические соглашения перестроили систему союзов перед 1914 годом.'],
+['Революция 1848 года',['Революции 1848 года','Революция в германских государствах','Революция в Венгрии'],'Волна революций распространила либеральные и национальные требования по Европе.']
+];
+function relationHtml(d){
+ const rule=relationRules.find(r=>d.title.includes(r[0]));if(!rule)return '';
+ const matches=rule[1].map(q=>D.find(x=>x.title.includes(q))).filter(x=>x&&x!==d).slice(0,4);
+ if(!matches.length)return '';
+ return '<div class="relations"><strong>Связанные процессы</strong><div>'+esc(rule[2])+'</div><ul>'+matches.map(x=>'<li><a href="#" data-jump="'+esc(x.title)+'">'+esc(x.title)+' ('+esc(x.real)+')</a> — '+esc(countries.find(c=>c.id===x.country).name)+'</li>').join('')+'</ul></div>';
+}
+function sourceHtml(d){
+ const q=encodeURIComponent(d.title+' '+d.real+' history');
+ return '<div class="source-links"><span>Поиск материалов:</span><a target="_blank" rel="noopener" href="https://www.britannica.com/search?query='+q+'">Britannica</a><a target="_blank" rel="noopener" href="https://www.loc.gov/search/?q='+q+'">Library of Congress</a><a target="_blank" rel="noopener" href="https://www.google.com/search?q='+encodeURIComponent('исторические документы '+d.title+' '+d.real)+'">Документы и исследования</a></div>';
+}
+function card(d){return '<article class="card" style="border-left-color:'+C[d.type]+'"><h4>'+esc(d.title)+'</h4><div class="meta"><span class="badge" style="background:'+C[d.type]+'">'+esc(d.tag)+'</span>'+esc(d.real)+'</div><div class="card-body"><p>'+esc(d.desc)+'</p>'+relationHtml(d)+sourceHtml(d)+'</div><div class="card-tools"><button type="button" data-map="'+esc(d.title)+'">Показать на карте</button>'+(d.type==='war'?'<button type="button" data-more="'+esc(d.title)+'" data-cc="'+d.country+'">Подробнее</button>':'')+'</div></article>'}
+
+function set(y){y=Math.max(S,Math.min(E,Math.round(y)));slider.value=y;$('year').textContent=y;$('h-year').textContent=y;$('cy').textContent=y;cursor.style.left=pct(y+.5>E?E:y+.5)+'%';
+ const visible=D.filter(d=>selected.has(d.country)&&!hiddenTypes.has(d.type));const act=visible.filter(d=>active(d,y));D.forEach(d=>{d.el.classList.toggle('on',act.includes(d));d.el.style.display=selected.has(d.country)&&!hiddenTypes.has(d.type)?'flex':'none'});
+ countries.forEach(c=>{const h=plot.querySelector('.cd[data-country="'+c.id+'"]'),t=$('track-'+c.id);h.style.display=selected.has(c.id)?'block':'none';t.style.display=selected.has(c.id)?'block':'none'});
+ const holder=$('country-cards');holder.innerHTML='';countries.filter(c=>selected.has(c.id)).forEach(c=>{const list=act.filter(d=>d.country===c.id);const col=document.createElement('section');col.className='col';col.innerHTML='<h3>'+esc(c.name)+'</h3>'+(list.length?list.map(card).join(''):'<div class="empty">Нет отмеченных событий в этом году.</div>');holder.appendChild(col)});
+ if(typeof renderMap==='function')renderMap();
+}
+slider.addEventListener('input',()=>set(+slider.value));$('prev').onclick=()=>set(+slider.value-1);$('next').onclick=()=>set(+slider.value+1);
+plot.addEventListener('pointerdown',ev=>{if(ev.target.closest('.bar'))return;const r=plot.getBoundingClientRect();set(S+(ev.clientX-r.left)/r.width*T-.5)});
+let timer=null;$('play').onclick=()=>{if(timer){clearInterval(timer);timer=null;$('play').textContent='Пуск';return}if(+slider.value>=E)set(S);$('play').textContent='Пауза';timer=setInterval(()=>{if(+slider.value>=E){clearInterval(timer);timer=null;$('play').textContent='Пуск';return}set(+slider.value+1)},250)};
+const years=[...new Set(D.map(d=>Math.floor(d.start)))].sort((a,b)=>a-b);$('ne').onclick=()=>{const n=years.find(v=>v>+slider.value);if(n)set(n)};$('pe').onclick=()=>{const v=[...years].reverse().find(v=>v<+slider.value);if(v)set(v)};
+document.addEventListener('click',e=>{const c=e.target.closest('.card');if(c)c.classList.toggle('open')});
+let sx=null;const cols=$('country-cards');cols.addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});cols.addEventListener('touchend',e=>{if(sx===null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>70)set(+slider.value+(dx<0?1:-1))});
+
+// Интерактивная географическая карта Leaflet + резервируемая картографическая подложка.
+const countryCenters={
+ jp:[36.2,138.25,'Япония'], cn:[35.9,104.2,'Китай'], gb:[54.5,-2.5,'Великобритания'],
+ fr:[46.2,2.2,'Франция'], ru:[55.7,37.6,'Российская империя'], de:[51.2,10.4,'Германия / Пруссия'],
+ at:[48.2,16.37,'Австрия / Австро-Венгрия'], us:[39.8,-98.6,'США'], it:[42.8,12.5,'Италия']
+};
+// Координаты конкретных мест или регионов для наиболее известных событий подборки.
+// Для остальных событий используется центр соответствующей страны; это явно указано в popup.
+const geoRules=[
+ ['опиум', [23.13,113.26,'Гуанчжоу / Южный Китай']],
+ ['тайпин', [32.06,118.80,'Нанкин']],
+ ['боксёр', [39.90,116.40,'Пекин']],
+ ['мэйдзи', [35.68,139.69,'Токио']],
+ ['перри', [35.45,139.65,'Эдо / Токийский залив']],
+ ['канагав', [35.44,139.65,'Канагава']],
+ ['японо-китай', [37.5,125.5,'Жёлтое море / Корея']],
+ ['русско-япон', [43.0,130.0,'Маньчжурия и Жёлтое море']],
+ ['коре', [37.56,126.98,'Корея / Сеул']],
+ ['панам', [8.98,-79.52,'Панама']],
+ ['гражданская война', [39.0,-95.0,'США']],
+ ['мексик', [23.63,-102.55,'Мексика']],
+ ['аляск', [61.2,-149.9,'Аляска']],
+ ['франко-прус', [48.86,2.35,'Франция / Париж']],
+ ['париж', [48.86,2.35,'Париж']],
+ ['крым', [45.35,36.5,'Крым']],
+ ['аду', [11.1,38.7,'Адуа, Эфиопия']],
+ ['эфиоп', [9.0,40.5,'Эфиопия']],
+ ['ливи', [32.9,13.2,'Триполи / Ливия']],
+ ['индии', [28.61,77.2,'Индия / Дели']],
+ ['бур', [-29.0,24.0,'Южная Африка']],
+ ['венгр', [47.16,19.5,'Венгрия']],
+ ['босни', [43.86,18.41,'Босния / Сараево']],
+ ['итал', [41.9,12.5,'Италия / Рим']],
+ ['герман', [52.52,13.4,'Берлин']],
+ ['прус', [52.52,13.4,'Пруссия / Берлин']],
+ ['франц', [48.86,2.35,'Франция / Париж']],
+ ['австр', [48.2,16.37,'Австрия / Вена']],
+ ['росси', [55.75,37.62,'Российская империя / Москва']],
+ ['британ', [51.51,-0.13,'Великобритания / Лондон']],
+ ['сша', [38.9,-77.04,'США / Вашингтон']]
+];
+function eventGeo(d){
+ const title=d.title.toLowerCase();
+ const rule=geoRules.find(x=>title.includes(x[0]));
+ if(rule)return {lat:rule[1][0],lng:rule[1][1],place:rule[1][2],approx:false};
+ const c=countryCenters[d.country];
+ return {lat:c[0],lng:c[1],place:c[2]+' (примерное положение)',approx:true};
+}
+let historyLeafletMap=null,historyMarkerLayer=null,historyBoundaryLayer=null,mapMarkersByTitle=new Map();
+let historicalIndexPromise=null,historicalGeoCache=new Map(),lastBoundaryYear=null;
+const HISTORICAL_INDEX_URLS=[
+ 'https://raw.githubusercontent.com/aourednik/historical-basemaps/master/index.json',
+ 'https://cdn.jsdelivr.net/gh/aourednik/historical-basemaps@master/index.json'
+];
+const HISTORICAL_GEO_URLS=[
+ 'https://raw.githubusercontent.com/aourednik/historical-basemaps/master/geojson/',
+ 'https://cdn.jsdelivr.net/gh/aourednik/historical-basemaps@master/geojson/'
+];
+async function fetchFirstWorking(urls){
+ let lastError;
+ for(const url of urls){
+  try{
+   const response=await fetch(url,{mode:'cors'});
+   if(!response.ok)throw new Error('HTTP '+response.status);
+   return await response.json();
+  }catch(error){lastError=error;}
+ }
+ throw lastError||new Error('Источники карты недоступны');
+}
+const boundaryPalette=['#6b7686','#0f766e','#2563eb','#7c3aed','#b45309','#be123c','#0e7490','#4d7c0f','#9333ea','#c2410c'];
+function boundaryColor(name){
+ let h=0;for(let i=0;i<name.length;i++)h=(h*31+name.charCodeAt(i))|0;
+ return 'hsl('+(Math.abs(h)%360)+',38%,64%)';
+}
+function initHistoryMap(){
+ const box=$('history-map');
+ if(!box||historyLeafletMap||!window.L)return;
+ historyLeafletMap=L.map(box,{worldCopyJump:true,scrollWheelZoom:true,minZoom:2}).setView([25,10],2);
+ const esriLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}',{
+  maxZoom:13,
+  attribution:'Tiles &copy; Esri — Sources: Esri, USGS, NOAA'
+ }).addTo(historyLeafletMap);
+ // Запасная подложка без CARTO API-тайлов; включается только при ошибке Esri.
+ let alternateLayer=null;
+ esriLayer.on('tileerror',()=>{
+  if(alternateLayer)return;
+  alternateLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+   maxZoom:19,
+   attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'
+  }).addTo(historyLeafletMap);
+ });
+ historyBoundaryLayer=L.geoJSON(null,{
+  style:f=>({
+   color:'#2a313d',weight:1,opacity:.85,
+   fillColor:boundaryColor(String(f.properties?.NAME||f.properties?.name||'Территория')),
+   fillOpacity:.5
+  }),
+  onEachFeature:(f,layer)=>{
+   const p=f.properties||{};
+   const name=p.NAME||p.name||p.SUBJECTO||'Историческая территория';
+   const subject=p.SUBJECTO?'<br><small>Под контролем: '+esc(String(p.SUBJECTO))+'</small>':'';
+   const precision=p.BORDERPRECISION?'<br><small>Точность исходной границы: '+esc(String(p.BORDERPRECISION))+'/3</small>':'';
+   layer.bindTooltip(esc(String(name)),{permanent:true,direction:'center',className:'state-label'});
+    layer.bindPopup('<strong>'+esc(String(name))+'</strong>'+subject+precision+'<br><small>Реконструкция исторической карты; границы могут быть спорными или приблизительными.</small>');
+  }
+ }).addTo(historyLeafletMap);
+ historyMarkerLayer=L.layerGroup().addTo(historyLeafletMap);
+  box.classList.add('lowzoom');historyLeafletMap.on('zoomend',()=>box.classList.toggle('lowzoom',historyLeafletMap.getZoom()<4));
+ $('map-status').textContent='Загружается карта мира и исторические границы…';
+ setTimeout(()=>historyLeafletMap.invalidateSize(),150);
+}
+async function getHistoricalIndex(){
+ if(!historicalIndexPromise){
+  historicalIndexPromise=fetchFirstWorking(HISTORICAL_INDEX_URLS).then(x=>x.years||[]);
+ }
+ return historicalIndexPromise;
+}
+async function getHistoricalGeo(year){
+ const years=await getHistoricalIndex();
+ if(!years.length)throw new Error('Каталог исторических карт пуст');
+ const available=years.filter(x=>x.year>=1800&&x.year<=1914);
+ if(!available.length)throw new Error('В наборе нет карт для периода 1800–1914');
+ let chosen=available.reduce((best,item)=>
+  Math.abs(item.year-year)<Math.abs(best.year-year)?item:best,available[0]);
+ if(!historicalGeoCache.has(chosen.year)){
+  const promise=fetchFirstWorking(HISTORICAL_GEO_URLS.map(base=>base+chosen.filename));
+  historicalGeoCache.set(chosen.year,promise);
+ }
+ return {year:chosen.year,data:await historicalGeoCache.get(chosen.year)};
+}
+let boundaryRequestToken=0;
+async function updateHistoricalBoundaries(year){
+ const token=++boundaryRequestToken;
+ const toggle=$('borders-toggle');
+ if(toggle&&!toggle.checked){
+  if(historyBoundaryLayer)historyBoundaryLayer.clearLayers();
+  $('map-status').textContent='Исторические территории скрыты. Маркеры событий остаются на карте.';
+  return;
+ }
+ try{
+  const result=await getHistoricalGeo(year);
+  if(token!==boundaryRequestToken||!historyLeafletMap)return;
+  if(!(result.year===lastBoundaryYear&&historyBoundaryLayer.getLayers().length)){historyBoundaryLayer.clearLayers();historyBoundaryLayer.addData(result.data);}
+  lastBoundaryYear=result.year;
+  $('map-status').textContent='Исторические границы: реконструкция за '+result.year+' год (ближайший доступный снимок к '+year+'). Показано объектов: '+result.data.features.length+'. Границы приблизительны и могут быть спорными; данные Historical Basemaps, лицензия GPL-3.0.';
+ }catch(err){
+  if(token!==boundaryRequestToken)return;
+  $('map-status').textContent='Не удалось загрузить исторические границы: '+err.message+'. Проверьте интернет-соединение. Маркеры событий доступны отдельно.';
+ }
+}
+function renderMap(){
+ const box=$('history-map');if(!box)return;
+ if(!window.L){$('map-status').textContent='Не удалось загрузить библиотеку карты. Проверьте подключение к интернету и обновите страницу.';return}
+ initHistoryMap();if(!historyLeafletMap)return;
+ historyMarkerLayer.clearLayers();mapMarkersByTitle.clear();
+ const year=+slider.value;
+ updateHistoricalBoundaries(year);
+ const act=D.filter(d=>selected.has(d.country)&&!hiddenTypes.has(d.type)&&active(d,year));
+ act.forEach(d=>{
+  const p=eventGeo(d),color=C[d.type];
+  const marker=L.circleMarker([p.lat,p.lng],{
+   radius:8,weight:2,color:'#ffffff',fillColor:color,fillOpacity:.98
+  }).addTo(historyMarkerLayer);
+  const countryName=countries.find(c=>c.id===d.country)?.name||d.country;
+  const precision=p.approx?'Положение приблизительное: центр страны.':'Место события указано ориентировочно.';
+  marker.bindPopup('<strong>'+esc(d.title)+'</strong><br>'+esc(d.real)+'<br>'+esc(countryName)+'<br><span style="color:#b5bdcb">'+esc(p.place)+' · '+precision+'</span><p>'+esc(d.desc)+'</p>');
+  mapMarkersByTitle.set(d.title,marker);
+ });
+ $('map-legend').innerHTML=Object.entries(C).map(([k,v])=>'<span><i style="background:'+v+'"></i>'+({ruler:'Правители',war:'Войны',rebellion:'Восстания / кризисы',revolution:'Реформы / революции',treaty:'Договоры'}[k])+'</span>').join('')+
+ '<span><i style="background:#6b7686"></i> Исторические территории</span>';
+}
+function focusEventOnMap(d){
+ renderMap();
+ const marker=mapMarkersByTitle.get(d.title);
+ if(marker&&historyLeafletMap){
+  const p=marker.getLatLng();
+  historyLeafletMap.setView(p,Math.max(historyLeafletMap.getZoom(),5),{animate:true});
+  setTimeout(()=>marker.openPopup(),250);
+ }
+}
+function setupCompare(){
+ ['compare-a','compare-b'].forEach((id,i)=>{$(id).innerHTML=countries.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');$(id).value=i?'jp':'cn'});
+}
+function compareCountries(){
+ let a=$('compare-a').value,b=$('compare-b').value,from=Number($('compare-from').value)||1800,to=Number($('compare-to').value)||1914;
+ from=Math.max(1800,Math.min(1914,from));to=Math.max(1800,Math.min(1914,to));if(from>to)[from,to]=[to,from];
+ const list=id=>D.filter(d=>d.country===id&&d.start<=to&&d.end>=from),A=list(a),B=list(b);
+ const pane=(id,arr)=>'<div class="compare-card"><h3>'+esc(countries.find(c=>c.id===id).name)+'</h3><div class="big">'+arr.length+'</div><div class="feature-note">событий в подборке за '+from+'–'+to+'</div>'+['ruler','war','rebellion','revolution'].map(k=>{let n=arr.filter(d=>d.type===k).length;return '<div class="metric"><div class="metric-head"><span>'+({ruler:'Правители',war:'Войны',rebellion:'Восстания / кризисы',revolution:'Реформы / революции',treaty:'Договоры'}[k])+'</span><b>'+n+'</b></div><div class="metric-bar"><span style="width:'+(n/Math.max(arr.length,1)*100)+'%;background:'+C[k]+'"></span></div></div>'}).join('')+'</div>';
+ const overlap=A.filter(x=>B.some(y=>Math.max(x.start,y.start)<=Math.min(x.end,y.end)));
+ $('compare-result').innerHTML='<div class="compare-grid">'+pane(a,A)+pane(b,B)+'</div><div class="compare-insight"><strong>Интерпретация:</strong> одновременно по времени идут '+overlap.length+' отмеченных процессов. Количество записей отражает полноту именно этой учебной подборки, а не объективную важность стран или полное число событий.</div>';
+}
+const quiz=[
+['Какое событие ускорило кризис сёгуната Токугава?',['Прибытие эскадры Перри','Крымская война','Объединение Италии','Берлинская конференция'],0,'Давление США и договоры 1850-х годов ускорили кризис сёгуната.'],
+['В каком году провозгласили Германскую империю?',['1848','1866','1871','1890'],2,'Империя была провозглашена в январе 1871 года.'],
+['Какой договор завершил Первую опиумную войну?',['Портсмутский','Нанкинский','Берлинский','Гентский'],1,'Нанкинский договор был подписан в 1842 году.'],
+['Что произошло в России в 1861 году?',['Создание Думы','Отмена крепостного права','Революция','Начало Крымской войны'],1,'Александр II подписал манифест об отмене крепостного права.'],
+['Какая страна приобрела Аляску у России?',['Британия','Франция','США','Италия'],2,'США приобрели Аляску в 1867 году.'],
+['Как называлось движение за объединение Италии?',['Рисорджименто','Реконструкция','Реставрация','Мэйдзи'],0,'Рисорджименто — движение за национальное объединение Италии.'],
+['Что произошло в Китае в 1911 году?',['Синьхайская революция','Тайпинское восстание','Первая опиумная война','Начало правления Цыси'],0,'Синьхайская революция привела к падению династии Цин.'],
+['Какая война завершилась Портсмутским миром 1905 года?',['Крымская','Русско-японская','Франко-прусская','Итало-турецкая'],1,'Портсмутский мир завершил войну России и Японии.'],
+['Какое соглашение 1904 года сблизило Францию и Британию?',['Тройственный союз','Антанта кордиаль','Священный союз','Тильзитский мир'],1,'Антанта кордиаль урегулировала ряд колониальных споров.'],
+['Что произошло в США в 1861–1865 годах?',['Война 1812 года','Гражданская война','Война с Испанией','Война с Мексикой'],1,'Гражданская война сохранила Союз и привела к отмене рабства.'],
+['Какая страна потерпела поражение при Адуа в 1896 году?',['Франция','Италия','Британия','Германия'],1,'Италия потерпела поражение от Эфиопии.'],
+['Что создали Австрия и Венгрия в 1867 году?',['Федерацию Германии','Дуалистическую монархию','Республику','Таможенный союз'],1,'Компромисс 1867 года преобразовал империю в Австро-Венгрию.']
+];
+let qi=0,score=0,answered=false;
+function showQuiz(){
+ const q=quiz[qi];answered=false;
+ $('quiz-box').innerHTML='<div class="feature-note">Вопрос '+(qi+1)+' из '+quiz.length+' • Правильных ответов: '+score+'</div><div class="quiz-question">'+q[0]+'</div><div class="quiz-options">'+q[1].map((x,i)=>'<button class="quiz-option" data-ans="'+i+'">'+x+'</button>').join('')+'</div><div id="quiz-feedback"></div><div class="quiz-actions"><button class="btn" id="quiz-next" disabled>Следующий вопрос</button><button class="btn" id="quiz-reset">Начать заново</button></div>';
+}
+$('quiz-box').addEventListener('click',e=>{
+ const b=e.target.closest('[data-ans]');
+ if(b&&!answered){answered=true;const n=Number(b.dataset.ans),q=quiz[qi];if(n===q[2])score++;
+ $('quiz-box').querySelectorAll('.quiz-option').forEach((x,i)=>{x.disabled=true;if(i===q[2])x.classList.add('correct');else if(i===n)x.classList.add('wrong')});
+ $('quiz-feedback').innerHTML='<div class="quiz-feedback">'+(n===q[2]?'Верно! ':'Не совсем. ')+q[3]+'</div>';$('quiz-next').disabled=false;
+ }
+ if(e.target.id==='quiz-next'&&answered){qi++;if(qi<quiz.length)showQuiz();else $('quiz-box').innerHTML='<div class="quiz-question">Результат: '+score+' из '+quiz.length+'</div><button class="btn" id="quiz-reset">Пройти ещё раз</button>'}
+ if(e.target.id==='quiz-reset'){qi=0;score=0;showQuiz()}
+});
+document.addEventListener('click',e=>{
+ const j=e.target.closest('[data-jump]');if(j){e.preventDefault();const d=D.find(x=>x.title===j.dataset.jump);if(d){set(Math.max(1800,Math.floor(d.start)));setTimeout(()=>{const el=[...document.querySelectorAll('.card')].find(x=>x.textContent.includes(d.title));if(el){el.classList.add('open');el.scrollIntoView({behavior:'smooth',block:'center'})}},30)}}
+ const m=e.target.closest('[data-map]');if(m){const d=D.find(x=>x.title===m.dataset.map);if(d){set(Math.max(1800,Math.floor(d.start)));$('history-map').scrollIntoView({behavior:'smooth',block:'center'});focusEventOnMap(d)}}
+});
+$('compare-go').addEventListener('click',compareCountries);
+['compare-a','compare-b','compare-from','compare-to'].forEach(id=>$(id).addEventListener('change',compareCountries));
+
+window.addEventListener('resize',()=>{if(historyLeafletMap)historyLeafletMap.invalidateSize({pan:false});});
+window.addEventListener('orientationchange',()=>{setTimeout(()=>{if(historyLeafletMap)historyLeafletMap.invalidateSize({pan:false});},180);});
+setupCompare();compareCountries();showQuiz();
+const borderToggle=$('borders-toggle');if(borderToggle)borderToggle.addEventListener('change',()=>updateHistoricalBoundaries(+slider.value));
+set(1839);updateCount();renderMap();if(window.__leafletLoaded)renderMap();
+</script>
+
+<script>
+(function(){
+  const views=['home','timeline','map','countries','compare','quiz','sources'];
+  function activate(name){
+    if(!views.includes(name))name='home';
+    document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='view-'+name));
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.view===name));
+    if(name==='map'){
+      setTimeout(()=>{
+        window.dispatchEvent(new Event('resize'));
+        if(typeof window.renderMap==='function')window.renderMap();
+      },80);
+    }
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+  document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>activate(b.dataset.view)));
+  document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>activate(b.dataset.go)));
+  document.addEventListener('click',e=>{
+    if(e.target.closest('[data-map]'))activate('map');
+  },true);
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('[data-open-country]');
+    if(!b)return;
+    const id=b.dataset.openCountry;
+    activate('timeline');
+    setTimeout(()=>{
+      const chip=document.querySelector('#countries .chip[data-country="'+id+'"]');
+      if(chip && chip.classList.contains('off'))chip.click();
+      const yearInput=document.getElementById('slider');
+      if(yearInput){yearInput.value='1800';yearInput.dispatchEvent(new Event('input',{bubbles:true}));}
+    },60);
+  });
+  function buildCountryDirectory(){
+    const root=document.getElementById('country-directory');
+    if(!root || typeof countries==='undefined' || typeof D==='undefined')return;
+    const descriptions={
+      jp:'Реставрация Мэйдзи, индустриализация и превращение Японии в империю.',
+      cn:'Кризис империи Цин, иностранное давление и революция 1911 года.',
+      gb:'Промышленная революция, расширение империи и парламентские реформы.',
+      fr:'Наполеоновская эпоха, революции, республики и колониальная экспансия.',
+      ru:'Имперская политика, реформы XIX века и революция 1905 года.',
+      de:'Прусские реформы, объединение Германии и становление Германской империи.',
+      at:'Габсбургская монархия, революции 1848 года и создание Австро-Венгрии.',
+      us:'Территориальное расширение, Гражданская война и индустриальный рост.',
+      it:'Рисорджименто, объединение Италии и становление королевства.'
+    };
+    root.innerHTML=countries.map(c=>{
+      const n=D.filter(d=>d.country===c.id).length;
+      return '<article class="country-profile"><h3>'+c.name+'</h3><p>'+descriptions[c.id]+'</p><span class="count">'+n+' записей в хронологии</span><button class="btn" data-open-country="'+c.id+'">Изучить события →</button></article>';
+    }).join('');
+  }
+  buildCountryDirectory();
+  document.querySelectorAll('.nav-btn').forEach(b=>b.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+      e.preventDefault();const buttons=[...document.querySelectorAll('.nav-btn')];
+      const i=buttons.indexOf(b),next=buttons[(i+(e.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length];
+      next.focus();next.click();
+    }
+  }));
+})();
+</script>
+
+
+<script>
+(function(){
+  const ms=document.getElementById('map-slider'),my=document.getElementById('map-year'),main=document.getElementById('slider');
+  const sync=()=>{ms.value=main.value;my.textContent=main.value};
+  const base=window.set;
+  window.set=function(y){base(y);sync()};
+  const go=y=>window.set(Math.max(1800,Math.min(1914,y)));
+  ms.addEventListener('input',()=>go(+ms.value));
+  document.getElementById('map-prev').onclick=()=>go(+main.value-1);
+  document.getElementById('map-next').onclick=()=>go(+main.value+1);
+  sync();
+})();
+</script>
+
+<script>
+(function(){
+  relationRules.unshift(
+   ['Первая опиумная война',['Нанкинский договор','Вторая опиумная война'],'Поражение вынудило Китай подписать неравноправный договор и открыть порты; давление Запада на этом не закончилось.'],
+   ['Нанкинский договор',['Вторая опиумная война','Восстание тайпинов'],'Неравноправные условия подорвали авторитет династии Цин, а вскоре страну охватило крупное внутреннее восстание.'],
+   ['Восстание тайпинов',['Вторая опиумная война','Цыси и поздняя Цин'],'Гражданская война истощила казну и армию; власть всё больше переходила к региональным командующим.'],
+   ['Вторая опиумная война',['Пекинская конвенция','Цыси и поздняя Цин'],'Новое поражение закрепило влияние держав и подтолкнуло власти к осторожным попыткам модернизации.'],
+   ['Прибытие эскадры Перри',['Договор Канагавы','Реставрация Мэйдзи и война Босин'],'Давление США заставило сёгунат отказаться от самоизоляции, что усилило кризис его власти.'],
+   ['Договор Канагавы',['Реставрация Мэйдзи и война Босин'],'Неравноправные договоры вызвали недовольство и ускорили падение сёгуната.'],
+   ['Реставрация Мэйдзи и война Босин',['Конституция Мэйдзи','Первая японо-китайская война'],'Новая власть начала реформы: армия, промышленность, школы и законы.'],
+   ['Сацумское восстание',['Конституция Мэйдзи'],'Подавление мятежа самураев закрепило новую армию и курс на централизацию.'],
+   ['Первая японо-китайская война',['Симоносекский договор','Русско-японская война'],'Победа над Китаем принесла Тайвань и контрибуцию и закрепила влияние Японии в Корее.'],
+   ['Японо-китайская война',['Симоносекский договор','Боксёрское восстание'],'Поражение показало слабость империи Цин: державы усилили давление, а в обществе вырос протест.'],
+   ['Симоносекский договор',['Русско-японская война'],'Усиление Японии в Корее и Маньчжурии столкнуло её интересы с российскими.'],
+   ['Боксёрское восстание',['Синьхайская революция'],'Огромная контрибуция и унижение династии усилили стремление к реформам и революции.'],
+   ['Восстание Белого лотоса',['Первая опиумная война'],'Борьба с восстанием истощила казну империи Цин накануне столкновения с Западом.']
+  );
+  geoRules.unshift(['нанкинский договор',[32.06,118.80,'Нанкин']],['договор канагавы',[35.31,139.55,'Канагава (район Иокогамы)']],['пекинская конвенция',[39.90,116.40,'Пекин']],['симоносекский договор',[33.96,130.94,'Симоносеки']],['портсмутский мир',[43.07,-70.76,'Портсмут, США']],['франкфуртский мир',[50.11,8.68,'Франкфурт-на-Майне']],['парижский мир',[48.86,2.35,'Париж']],['пражский мир',[50.08,14.43,'Прага']],['тильзитский мир',[55.07,21.89,'Тильзит (ныне Советск)']],['гентский договор',[51.05,3.72,'Гент']],['парижский договор',[48.86,2.35,'Париж']],['айгуньский договор',[49.80,127.50,'Айгунь']],['канхваский договор',[37.74,126.49,'остров Канхвадо']],['англо-японский союз',[51.51,-0.13,'Лондон']]);
+  window.relationHtml=function(d){
+    const fwd=relationRules.find(r=>d.title.includes(r[0]));
+    const next=fwd?fwd[1].map(q=>D.find(x=>x.title.includes(q))).filter(x=>x&&x!==d).slice(0,4):[];
+    const prev=[];
+    relationRules.forEach(r=>{if(r[1].some(q=>d.title.includes(q))){const s=D.find(x=>x.title.includes(r[0]));if(s&&s!==d&&!prev.includes(s))prev.push(s)}});
+    if(!next.length&&!prev.length)return '';
+    const li=x=>'<li><a href="#" data-jump="'+esc(x.title)+'">'+esc(x.title)+' ('+esc(x.real)+')</a> — '+esc(countries.find(c=>c.id===x.country).name)+'</li>';
+    return '<div class="relations">'+(prev.length?'<strong>Что к этому привело</strong><ul>'+prev.slice(0,4).map(li).join('')+'</ul>':'')+(next.length?'<strong>К чему это привело</strong><div>'+esc(fwd[2])+'</div><ul>'+next.map(li).join('')+'</ul>':'')+'</div>';
+  };
+  set(+document.getElementById('slider').value);
+})();
+</script>
+<script>
+(function(){
+  const WD=window.WD=[
+['первая опиумная',null,'Китай ограничивал торговлю европейцев Кантоном, а Британия ввозила опиум, который разорял страну. В 1839 году комиссар Линь Цзэсюй уничтожил конфискованный опиум.','Британский флот и войска захватывали порты и острова, поднялись по Янцзы и вышли к Нанкину. Китайские армия и флот сильно уступали по вооружению.','Китай проиграл: уступил Гонконг, открыл порты и выплатил контрибуцию. Началась эпоха «неравноправных договоров».','Нанкинский договор','1842 год. Китай уступил Британии Гонконг, открыл для торговли Гуанчжоу, Сямэнь, Фучжоу, Нинбо и Шанхай, выплатил контрибуцию.'],
+['вторая опиумная',null,'Британия и Франция добивались расширения торговли и права держать посольства. Поводом стали захват китайцами судна «Эрроу» (1856) и казнь французского миссионера.','Союзники взяли Гуанчжоу и Тяньцзинь, а в 1860 году заняли Пекин и разграбили императорский Летний дворец.','Цин проиграла снова: открыто больше портов, разрешены посольства и христианская миссия, выплачена контрибуция.','Пекинская конвенция','1860 год. Подтвердила Тяньцзиньские договоры, Британия получила полуостров Коулун, открыт порт Тяньцзинь, контрибуция увеличена.'],
+['франко-китайская',null,'Франция устанавливала контроль над Вьетнамом, который прежде признавал верховенство Китая.','Бои шли на севере Вьетнама и на море: французский флот разгромил китайскую эскадру у Фучжоу (1884).','Китай отказался от прав на Вьетнам, который стал французским протекторатом.','Тяньцзиньский договор','1885 год. Китай признал французский протекторат над Вьетнамом.'],
+['японо-китайская',null,'Япония и Китай спорили о влиянии в Корее. Поводом стало восстание в Корее в 1894 году и ввод туда китайских и японских войск.','Модернизированные японские армия и флот победили в Корее и на море, а затем взяли Порт-Артур.','Победа Японии: она получила Тайвань и огромную контрибуцию, Корея вышла из-под китайского влияния. Россия, Германия и Франция потребовали вернуть Китаю Ляодунский полуостров.','Симоносекский договор','1895 год. Китай признал независимость Кореи, уступил Тайвань, острова Пескадорес и Ляодун (его вскоре вернули под давлением держав) и выплатил 200 млн лянов серебра.'],
+['русско-японская',null,'Россия и Япония соперничали за Корею и Маньчжурию. Россия арендовала Ляодунский полуостров и построила военную базу Порт-Артур.','Япония внезапно атаковала флот у Порт-Артура (февраль 1904), осадила и взяла крепость. Русская армия проиграла под Мукденом, а эскадра была разгромлена в Цусимском сражении (май 1905).','Победа Японии: первая победа азиатской державы над европейской. В России поражение усилило недовольство и стало фоном революции 1905 года.','Портсмутский мир','1905 год, посредник — США. Россия признала интересы Японии в Корее, уступила Южный Сахалин и права на аренду Ляодуна. Денежной контрибуции не было.'],
+['крымская',null,'Спор России и Османской империи о покровительстве над православными подданными султана. Британия и Франция вступили в войну, опасаясь усиления России.','Главные события: осада Севастополя (1854–1855), бои на Дунае, Кавказе и Балтике.','Поражение России показало отсталость её армии и экономики; на этом фоне начались Великие реформы.','Парижский мир','1856 год. Россия лишилась права держать военный флот на Чёрном море и уступила устье Дуная.'],
+['франко-прусская',null,'Спор о кандидате на испанский престол и «эмсская депеша». Бисмарк стремился объединить Германию вокруг Пруссии.','Германские армии быстро победили: сражение при Седане (сентябрь 1870), плен Наполеона III, осада Парижа.','Франция потеряла Эльзас и часть Лотарингии, пала Вторая империя, а в Версале провозглашена Германская империя.','Франкфуртский мир','1871 год. Франция уступила Эльзас и часть Лотарингии и выплатила 5 млрд франков контрибуции.'],
+['отечественная война 1812','ru','Россия отказалась соблюдать континентальную блокаду, и летом 1812 года Наполеон вторгся в страну с «Великой армией».','Русская армия отступала вглубь страны, дала Бородинское сражение и оставила Москву. Наполеон отступил, и его армия погибла от боёв, голода и холода.','«Великая армия» была практически уничтожена; русские войска начали заграничный поход против Наполеона.','Отдельного договора не было','Война продолжилась кампаниями 1813–1814 годов и закончилась взятием Парижа и отречением Наполеона.'],
+['война 1812 года','us','Британия мешала морской торговле США и вербовала моряков с американских судов; были и спорные вопросы на границе с Канадой.','Бои шли на Великих озёрах, в Канаде и на побережье. В 1814 году британцы сожгли Вашингтон.','Ничья: границы остались прежними, но война укрепила национальное самосознание США.','Гентский договор','1814 год. Восстановил довоенное положение сторон.'],
+['гражданская война','us','Спор Севера и Юга о рабстве и правах штатов. После избрания Линкольна южные штаты вышли из Союза.','Решающими стали сражения при Геттисберге и Виксберге (1863); Север постепенно перемалывал силы Юга.','Победил Север: Союз сохранён, рабство отменено.','Капитуляция при Аппоматтоксе','Апрель 1865 года. Генерал Ли сдал армию Конфедерации генералу Гранту; формального мирного договора не было.'],
+['испано-американская',null,'Восстание на Кубе против Испании и взрыв американского броненосца «Мэн» в гаванском порту (1898).','Американский флот разгромил испанские эскадры у Манилы и Сантьяго-де-Куба; война длилась несколько месяцев.','Испания потеряла остатки колониальной империи, а США стали заморской державой.','Парижский договор','1898 год. Испания уступила США Пуэрто-Рико, Гуам и Филиппины, Куба получила независимость под влиянием США.'],
+['русско-турецкая',null,'Восстания славян на Балканах и борьба за влияние в регионе.','Русская армия перешла Дунай, осаждала Плевну и дошла почти до Стамбула.','Победа России: Сербия, Черногория и Румыния получили независимость, возникло автономное княжество Болгария.','Сан-Стефанский мир и Берлинский конгресс','Сан-Стефанский мир (март 1878) был выгоден России и Болгарии, но на Берлинском конгрессе (июль 1878) державы сократили Болгарию и ослабили итоги победы.'],
+['наполеоновские',null,'Борьба Франции с коалициями монархий и Британией за господство в Европе.','Победы Наполеона (Аустерлиц, Йена, Ваграм), поход в Россию в 1812 году, поражения при Лейпциге (1813) и Ватерлоо (1815).','Наполеон отрёкся и был сослан, во Франции восстановили династию Бурбонов.','Венский конгресс','1814–1815 годы. Державы-победители перекроили карту Европы и договорились о равновесии сил.']
+  ];
+  const m=document.createElement('div');m.id='modal';m.hidden=true;
+  m.innerHTML='<div class="modal-panel" role="dialog" aria-modal="true"><button class="modal-x" aria-label="Закрыть">×</button><div id="modal-body"></div></div>';
+  document.body.appendChild(m);
+  const close=()=>{m.hidden=true};
+  m.addEventListener('click',e=>{if(e.target===m||e.target.closest('.modal-x')||e.target.closest('[data-jump],[data-map]'))close()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+  window.openWar=function(d){
+    const w=WD.find(x=>d.title.toLowerCase().includes(x[0])&&(!x[1]||x[1]===d.country));
+    const cn=countries.find(c=>c.id===d.country).name;
+    let tr='';
+    if(w){tr='<h4>Мирный договор</h4><p><b>'+esc(w[5])+'.</b> '+esc(w[6])+'</p>'}
+    else{const ts=D.filter(x=>x.type==='treaty'&&x.country===d.country&&x.start>=d.start&&x.start<=d.end+1.2);
+      if(ts.length)tr='<h4>Мирный договор</h4>'+ts.map(x=>'<p><b>'+esc(x.title)+' ('+esc(x.real)+').</b> '+esc(x.desc)+'</p>').join('')}
+    $('modal-body').innerHTML='<span class="badge" style="background:'+C.war+'">Война</span> '+esc(d.real)+' · '+esc(cn)+'<h3>'+esc(d.title)+'</h3><p>'+esc(d.desc)+'</p>'
+      +(w?'<h4>Причины</h4><p>'+esc(w[2])+'</p><h4>Ход войны</h4><p>'+esc(w[3])+'</p><h4>Итоги</h4><p>'+esc(w[4])+'</p>':'')+tr+relationHtml(d)
+      +'<div class="modal-tools"><button class="btn" data-map="'+esc(d.title)+'">Показать на карте</button></div>';
+    m.hidden=false;m.querySelector('.modal-panel').scrollTop=0;
+  };
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-more]');if(!b)return;e.stopPropagation();
+    const x=D.find(z=>z.title===b.dataset.more&&z.country===b.dataset.cc);if(x)openWar(x)},true);
+  let drag=false;
+  const yearAt=x=>{const r=plot.getBoundingClientRect();return S+(x-r.left)/r.width*T-.5};
+  plot.addEventListener('pointerdown',e=>{if(e.target.closest('.axis,.cursor b')){drag=true;e.preventDefault()}});
+  window.addEventListener('pointermove',e=>{if(drag)window.set(yearAt(e.clientX))});
+  ['pointerup','pointercancel'].forEach(t=>window.addEventListener(t,()=>{drag=false}));
+  const prev=window.set;
+  window.set=function(y){prev(y);const v=+document.getElementById('slider').value+.5;
+    document.querySelectorAll('#axis span').forEach(s=>{s.style.opacity=Math.abs(parseInt(s.textContent)-v)<6?0:1})};
+  window.set(+document.getElementById('slider').value);
+})();
+</script>
+<script>
+(function(){
+  const POLY={
+    hk:['Гонконг',[[22.15,113.84],[22.15,114.31],[22.56,114.31],[22.56,113.84]]],
+    amur:['Левобережье Амура',[[53.3,120.9],[55,125],[55,131],[53.5,135.5],[49,136.3],[48.4,135.1],[50.5,132],[49.2,129.6],[50.3,127.2],[51.6,126.5],[53,122]]],
+    prim:['Приморье',[[42.3,130.6],[43.8,131],[44.8,132.3],[45.5,133.6],[47,134.7],[48.4,135.1],[47.2,138.5],[45.5,137],[43.6,135.8],[42.7,133]]],
+    alsl:['Эльзас и Лотарингия',[[47.5,7.05],[47.58,7.55],[48.15,7.58],[48.97,8.22],[49.15,7.6],[49.5,6.55],[49.45,6.15],[48.95,6.35],[48.55,7],[48.05,7]]],
+    tw:['Тайвань',[[25.3,121.5],[25,122],[24,121.7],[22,121],[21.9,120.85],[22.5,120.3],[23.5,120.1],[24.8,120.9]]],
+    sakh:['Южный Сахалин',[[50,142],[50,143.6],[49.2,143.3],[48.6,144.7],[47.2,143.3],[46.6,143.6],[46,143.4],[46,142.1],[46.9,141.9],[48,142.1],[49,142.1]]],
+    kor:['Корея',[[42.4,130.6],[42,129.7],[41.5,128.1],[42,127.3],[41.4,126],[40.6,124.4],[39.8,124.3],[38.6,124.8],[37.7,126],[36.8,126.3],[35.4,126.5],[34.4,126.4],[34.6,127.8],[35.1,129.1],[36,129.5],[37.5,129.1],[38.6,128.4],[39.5,127.6],[40.6,129.7],[41.5,129.9]]],
+    lia:['Ляодунский полуостров',[[38.7,121],[39.1,121.9],[39.9,122.6],[40.3,122],[39.6,121.4]]],
+    sats:['Сацума (Кагосима)',[[31,130.2],[31.2,131.1],[32,130.9],[32.2,130.3],[31.5,129.9]]],
+    crim:['Крым',[[46.2,32.6],[46.2,34.8],[45.4,36.6],[44.9,36.4],[44.4,34.2],[44.4,33.4],[45.2,32.5]]],
+    edo:['Токийский залив',[[35.1,139.5],[35.1,140.1],[35.8,140.1],[35.8,139.4]]],
+    tai:['Область тайпинов (юг и центр Китая)',[[22,106],[22,111],[25,116],[29,121.5],[32.5,121.8],[34,118],[33,112],[30.5,108],[26,105]]],
+    box:['Север Китая (Чжили, Шаньдун)',[[34.5,112.5],[34.5,119],[39,119.5],[41.5,118],[41.5,113],[38.5,111.5]]],
+    manc:['Маньчжурия',[[39,121],[42,118.5],[47,119],[49,127],[48,134],[44,131],[42,128],[40,124]]],
+    tonk:['Северный Вьетнам (Тонкин)',[[20.5,102],[23.4,102.5],[23.4,107.5],[21.5,108],[20,106.5],[19.5,104.5]]],
+    delta:['Дельта Жемчужной реки (Гуанчжоу)',[[22,112.5],[22,114.5],[23.7,114.5],[23.7,112.5]]],
+    yangtze:['Нижняя Янцзы (Шанхай — Нанкин)',[[30.5,119.5],[30.5,122.2],[32.3,122.2],[32.3,119]]],
+    wuhan:['Центральный Китай (Ухань)',[[29,108.5],[29,116],[33,116],[33,108.5]]]
+  };
+  const REGION_KEYS=[['нанкинский',['hk']],['первая опиумная',['delta','yangtze']],['вторая опиумная',['delta']],['пекинская',['hk']],['айгунь',['amur']],['франкфурт',['alsl']],['портсмут',['sakh','lia']],['аннексия кореи',['kor']],['канхва',['kor']],['сацум',['sats']],['крымская',['crim']],['канагав',['edo']],['перри',['edo']],['тайпин',['tai']],['боксёр',['box']],['русско-японская',['manc','lia']],['японо-китайская',['kor','lia']],['симоносек',['tw','lia']],['франко-китайская',['tonk']],['синьхай',['wuhan']]];
+  const CHANGES=[['hk',1842,'Гонконг → Британия','#c47f8a'],['amur',1858,'Левобережье Амура → Россия','#7fae8a'],['prim',1860,'Приморье → Россия','#7fae8a'],['alsl',1871,'Эльзас и Лотарингия → Германия','#a9a9a9'],['tw',1895,'Тайвань → Япония','#d98a6c'],['sakh',1905,'Южный Сахалин → Япония','#d98a6c'],['kor',1910,'Корея → Япония','#d98a6c']];
+  const CRX={cn:/china|qing|manchu|chinese/i,jp:/japan|tokugawa|shogun/i,ru:/russia/i,de:/german|prussia|reich/i,fr:/france|french/i,gb:/britain|united kingdom|england|british/i,us:/united states|america/i,at:/austria|habsburg/i,it:/ital|sardinia|piedmont|savoy/i};
+  const WIKI={'Восстание тайпинов':'Тайпинское восстание','Боксёрское восстание':'Ихэтуаньское восстание','Конституция Мэйдзи':'Конституция Японской империи','Реставрация Мэйдзи и война Босин':'Реставрация Мэйдзи','Цыси и поздняя Цин':'Цыси','Японо-китайская война':'Японо-китайская война (1894—1895)','Первая японо-китайская война':'Японо-китайская война (1894—1895)','Прибытие эскадры Перри':'Экспедиция Перри'};
+  let regionLayer=null,changesLayer=null,sel=null,kind='none',lastAct=[];
+  const wc=new Map();
+  async function loadWiki(d){
+    const q=WIKI[d.title]||d.title;if(wc.has(q))return wc.get(q);
+    const u='https://ru.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=1&gsrsearch='+encodeURIComponent(q)+'&prop=pageimages|extracts|info&piprop=thumbnail|original&pithumbsize=1000&exintro=1&explaintext=1&exsentences=4&inprop=url';
+    let r=null;
+    try{const j=await (await fetch(u)).json();const p=j.query&&Object.values(j.query.pages)[0];if(p)r={title:p.title,extract:p.extract||'',img:p.thumbnail&&p.thumbnail.source,orig:p.original&&p.original.source,url:p.fullurl}}catch(e){}
+    wc.set(q,r);return r;
+  }
+  const wikiHtml=r=>(r.img?'<div class="ill"><a href="'+esc(r.orig||r.img)+'" target="_blank" rel="noopener" title="Открыть изображение целиком"><img src="'+esc(r.img)+'" alt="'+esc(r.title)+'" loading="lazy"></a></div>':'')+(r.extract?'<p>'+esc(r.extract)+'</p>':'')+'<p class="small muted"><a href="'+esc(r.url)+'" target="_blank" rel="noopener">Читать в Википедии: '+esc(r.title)+'</a>. Статья подобрана автоматически, проверьте, что она о нужном событии. Текст и изображение: Википедия, CC BY-SA.</p>';
+  window.loadWiki=loadWiki;window.wikiHtml=wikiHtml;
+  function ensure(){if(regionLayer||!historyLeafletMap)return;regionLayer=L.layerGroup().addTo(historyLeafletMap);changesLayer=L.layerGroup().addTo(historyLeafletMap)}
+  function drawRegion(d,fit){
+    ensure();if(!regionLayer)return 'none';regionLayer.clearLayers();
+    const col=C[d.type],lays=[];let k='none';
+    const key=REGION_KEYS.find(r=>d.title.toLowerCase().includes(r[0]));
+    if(key){k='manual';key[1].forEach(id=>lays.push(L.polygon(POLY[id][1],{color:col,weight:2,fillColor:col,fillOpacity:.28,dashArray:'6 4',interactive:false}).addTo(regionLayer)))}
+    else if(CRX[d.country]&&historyBoundaryLayer){
+      historyBoundaryLayer.eachLayer(l=>{const p=(l.feature&&l.feature.properties)||{};
+        if(CRX[d.country].test((p.NAME||'')+' '+(p.SUBJECTO||''))){lays.push(L.geoJSON(l.feature,{style:{color:col,weight:2.5,fillColor:col,fillOpacity:.32},interactive:false}).addTo(regionLayer));k='territory'}});
+    }
+    if(fit){
+      let done=false;
+      if(lays.length){const b=L.featureGroup(lays).getBounds();if(b.isValid()){historyLeafletMap.fitBounds(b,{maxZoom:6,padding:[30,30]});done=true}}
+      if(!done){const p=eventGeo(d);historyLeafletMap.setView([p.lat,p.lng],Math.max(historyLeafletMap.getZoom(),5))}
+    }
+    historyMarkerLayer.eachLayer(l=>l.bringToFront&&l.bringToFront());
+    return k;
+  }
+  function drawChanges(year){
+    ensure();if(!changesLayer)return;changesLayer.clearLayers();
+    const t=$('changes-toggle');if(t&&!t.checked)return;
+    CHANGES.filter(c=>c[1]<=year).forEach(c=>L.polygon(POLY[c[0]][1],{color:c[3],weight:2,fillColor:c[3],fillOpacity:.22,dashArray:'2 5'}).bindTooltip(c[2]+' ('+c[1]+', контур приблизительный)',{sticky:true}).addTo(changesLayer));
+  }
+  function renderPanel(){
+    const el=$('event-panel');if(!el)return;
+    if(!sel){
+      el.innerHTML='<h3>События '+slider.value+' года</h3>'+(lastAct.length?'<ul class="ev-list">'+lastAct.map((d,i)=>'<li><button data-sel="'+i+'"><i style="background:'+C[d.type]+'"></i><span>'+esc(d.title)+'</span><small>'+esc(d.real)+'</small></button></li>').join('')+'</ul>':'<p class="muted">Нет событий для выбранных стран и категорий.</p>')+'<p class="muted small">Выберите событие в списке или нажмите на маркер: на карте подсветится место действия, а здесь появятся иллюстрация и подробности.</p>';
+      return;
+    }
+    const d=sel,cn=countries.find(c=>c.id===d.country).name;
+    const note=kind==='manual'?'Контур нарисован вручную и приблизителен.':kind==='territory'?'Подсвечена территория государства по реконструкции границ. Точные границы места действия не заданы.':'Контур для этого события пока не задан, показано примерное место.';
+    el.innerHTML='<button class="linkbtn" data-back>← все события</button><h3>'+esc(d.title)+'</h3><div class="muted small">'+esc(d.tag||'')+' · '+esc(d.real)+' · '+esc(cn)+'</div><div id="wx" class="wx muted small">Загружаю иллюстрацию и описание из Википедии…</div><p>'+esc(d.desc)+'</p><p class="muted small">'+note+'</p>'+'<p><button class="btn" data-war>Подробности</button></p>'+relationHtml(d);
+    el.scrollTop=0;
+    loadWiki(d).then(r=>{if(sel!==d)return;const w=$('wx');if(!w)return;w.className='wx';w.innerHTML=r?wikiHtml(r):'<span class="muted small">Не удалось загрузить материалы из Википедии (нужен интернет).</span>'});
+  }
+  function selectEvent(d,fit){if(!historyLeafletMap)return;sel=d;kind=drawRegion(d,fit);renderPanel()}
+  const legend=()=>Object.entries(C).map(([k,v])=>'<span><i style="background:'+v+'"></i>'+({ruler:'Правители',war:'Войны',rebellion:'Восстания / кризисы',revolution:'Реформы / революции',treaty:'Договоры'}[k])+'</span>').join('')+'<span><i style="background:#6b7686"></i> Исторические территории</span><span><i style="background:#d98a6c"></i> Территориальные изменения по договорам</span>';
+  window.renderMap=function(){
+    const box=$('history-map');if(!box)return;
+    if(!window.L){$('map-status').textContent='Не удалось загрузить библиотеку карты. Проверьте подключение к интернету и обновите страницу.';return}
+    initHistoryMap();if(!historyLeafletMap)return;ensure();
+    historyMarkerLayer.clearLayers();mapMarkersByTitle.clear();
+    const year=+slider.value;updateHistoricalBoundaries(year);
+    const act=D.filter(d=>selected.has(d.country)&&!hiddenTypes.has(d.type)&&active(d,year));
+    lastAct=act;if(sel&&!active(sel,year)){sel=null;regionLayer.clearLayers()}
+    act.forEach(d=>{const p=eventGeo(d);
+      const mk=L.circleMarker([p.lat,p.lng],{radius:7,weight:1.5,color:'#fff',fillColor:C[d.type],fillOpacity:.95}).addTo(historyMarkerLayer);
+      mk.bindTooltip(esc(d.title)+' ('+esc(d.real)+')');mk.on('click',()=>selectEvent(d,true));mapMarkersByTitle.set(d.title,mk)});
+    drawChanges(year);if(sel)kind=drawRegion(sel,false);
+    historyMarkerLayer.eachLayer(l=>l.bringToFront&&l.bringToFront());
+    $('map-legend').innerHTML=legend();renderPanel();
+  };
+  window.focusEventOnMap=function(d){renderMap();selectEvent(d,true)};
+  const ub=window.updateHistoricalBoundaries;
+  window.updateHistoricalBoundaries=async function(y){await ub(y);if(sel&&kind!=='manual')kind=drawRegion(sel,false),renderPanel()};
+  const ow=window.openWar;
+  window.openWar=function(d){ow(d);const b=$('modal-body');b.dataset.t=d.title;
+    loadWiki(d).then(r=>{if(r&&b.dataset.t===d.title)b.insertAdjacentHTML('afterbegin','<div class="wx">'+wikiHtml(r)+'</div>')})};
+  document.addEventListener('change',e=>{if(e.target.id==='changes-toggle')drawChanges(+slider.value)});
+  $('event-panel').addEventListener('click',e=>{
+    const s=e.target.closest('[data-sel]');if(s){selectEvent(lastAct[+s.dataset.sel],true);return}
+    if(e.target.closest('[data-back]')){sel=null;kind='none';regionLayer&&regionLayer.clearLayers();renderPanel();return}
+    if(e.target.closest('[data-war]')){openEvent(sel);return}
+    const j=e.target.closest('[data-jump]');if(j){e.preventDefault();e.stopPropagation();const d=D.find(x=>x.title===j.dataset.jump);if(d){set(Math.max(1800,Math.floor(d.start)));selectEvent(d,true)}}
+  },true);
+
+  // ===== удобство: быстрый переход, поиск, клавиши, адрес страницы =====
+  const vname=()=>(document.querySelector('.view.active')||{id:'view-home'}).id.slice(5);
+  const goView=n=>{const b=document.querySelector('.nav-btn[data-view="'+n+'"]');if(b)b.click()};
+  const J=[[1839,'опиумная война'],[1853,'Перри'],[1868,'Мэйдзи'],[1894,'война Японии и Китая'],[1905,'Цусима'],[1911,'революция в Китае'],[1914,'начало войны']];
+  $('jump').innerHTML='<span>Быстрый переход:</span>'+J.map(j=>'<button class="chip" data-y="'+j[0]+'">'+j[0]+' · '+j[1]+'</button>').join('');
+  $('jump').addEventListener('click',e=>{const b=e.target.closest('[data-y]');if(b)set(+b.dataset.y)});
+  const sync=()=>{$('jump').hidden=!['timeline','map'].includes(vname());try{history.replaceState(null,'','#v='+vname()+'&y='+slider.value)}catch(_){}};
+  document.querySelectorAll('.nav-btn,[data-go]').forEach(b=>b.addEventListener('click',()=>setTimeout(sync,0)));
+  const pv=window.set;window.set=function(y){pv(y);sync()};
+  document.addEventListener('keydown',e=>{
+    if(!['timeline','map'].includes(vname())||!$('dlg').hidden)return;
+    if(e.target.closest('input,select,textarea'))return;
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();window.set(+slider.value+(e.key==='ArrowRight'?1:-1)*(e.shiftKey?10:1))}
+  });
+  const q=$('q'),qr=$('q-res');
+  q.addEventListener('input',()=>{
+    const s=q.value.trim().toLowerCase();if(s.length<2){qr.hidden=true;return}
+    const seen=new Set(),res=[];D.forEach(d=>{if(!seen.has(d.title)&&(d.title.toLowerCase().includes(s)||d.desc.toLowerCase().includes(s))){seen.add(d.title);res.push(d)}});
+    qr._r=res.slice(0,8);
+    qr.innerHTML=qr._r.map((d,i)=>'<button data-i="'+i+'">'+esc(d.title)+' <small class="muted">'+esc(d.real)+'</small></button>').join('')||'<div class="muted small" style="padding:7px 10px">Ничего не найдено</div>';
+    qr.hidden=false;
+  });
+  qr.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const d=qr._r[+b.dataset.i];qr.hidden=true;q.value='';
+    window.set(Math.max(1800,Math.floor(d.start)));
+    if(vname()==='map')selectEvent(d,true);else{goView('timeline');openEvent(d)}});
+  document.addEventListener('click',e=>{if(!e.target.closest('.search'))qr.hidden=true});
+  const hm=location.hash.match(/v=(\w+)&y=(\d+)/);
+  if(hm){window.set(Math.max(1800,Math.min(1914,+hm[2])));if(hm[1]!=='home')goView(hm[1])}
+  sync();
+})();
+</script>
+<script>
+(function(){
+  const loadWiki=window.loadWiki,wikiHtml=window.wikiHtml,WD=window.WD||[];
+  const TN={ruler:'Правитель',war:'Война',rebellion:'Восстание / кризис',revolution:'Реформа / революция'};
+  const dlg=document.createElement('div');dlg.id='dlg';dlg.className='dlg';dlg.hidden=true;
+  dlg.innerHTML='<div class="dlg-card" role="dialog" aria-modal="true"><button class="dlg-x" aria-label="Закрыть">×</button><div id="dlg-body"></div></div>';
+  document.body.appendChild(dlg);
+  const body=$('dlg-body'),card=dlg.firstChild;
+  const close=()=>{dlg.hidden=true};
+  dlg.addEventListener('click',e=>{
+    const j=e.target.closest('[data-jump]');
+    if(j){e.preventDefault();e.stopPropagation();const d=D.find(x=>x.title===j.dataset.jump);if(d){window.set(Math.max(1800,Math.floor(d.start)));window.openEvent(d)}return}
+    if(e.target===dlg||e.target.closest('.dlg-x')||e.target.closest('[data-map]'))close();
+  },true);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+  window.openEvent=window.openWar=function(d){
+    const cn=countries.find(c=>c.id===d.country).name,col=C[d.type];
+    const w=d.type==='war'?WD.find(x=>d.title.toLowerCase().includes(x[0])&&(!x[1]||x[1]===d.country)):null;
+    let tr='';
+    if(d.type==='war'){
+      if(w)tr='<section class="dlg-sec"><h4>Мирный договор</h4><p><b>'+esc(w[5])+'.</b> '+esc(w[6])+'</p></section>';
+      else{const ts=TREATIES.filter(x=>x.country===d.country&&x.start>=d.start&&x.start<=d.end+1.2);
+        if(ts.length)tr='<section class="dlg-sec"><h4>Мирный договор</h4>'+ts.map(x=>'<p><b>'+esc(x.title)+' ('+esc(x.real)+').</b> '+esc(x.desc)+'</p>').join('')+'</section>'}
+    }
+    body.dataset.t=d.title;
+    body.innerHTML='<div class="dlg-tags"><span class="tag" style="--c:'+col+'">'+TN[d.type]+'</span><span class="tag">'+esc(d.real)+'</span><span class="tag">'+esc(cn)+'</span>'+(d.tag?'<span class="tag">'+esc(d.tag)+'</span>':'')+'</div>'
+      +'<h2>'+esc(d.title)+'</h2><div id="dlg-wiki" class="muted small">Загружаю иллюстрацию…</div><p class="lead">'+esc(d.desc)+'</p>'
+      +(w?'<section class="dlg-sec"><h4>Причины</h4><p>'+esc(w[2])+'</p></section><section class="dlg-sec"><h4>Ход войны</h4><p>'+esc(w[3])+'</p></section><section class="dlg-sec"><h4>Итоги</h4><p>'+esc(w[4])+'</p></section>':'')+tr+relationHtml(d)
+      +'<div class="dlg-tools"><button class="btn" data-map="'+esc(d.title)+'">Показать на карте</button></div>';
+    dlg.hidden=false;card.scrollTop=0;
+    const slot=$('dlg-wiki');
+    if(!loadWiki){slot.remove();return}
+    loadWiki(d).then(r=>{if(body.dataset.t!==d.title)return;if(r){slot.className='';slot.innerHTML=wikiHtml(r)}else slot.remove()});
+  };
+  document.querySelectorAll('.toc li').forEach(li=>li.addEventListener('click',e=>{if(!e.target.closest('button'))li.querySelector('button').click()}));
+})();
+</script>
+</body>
+
+
+
+</html>
