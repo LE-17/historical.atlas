@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Исторический атлас великих держав (1800–1914)</title>
-<link id="leaflet-css" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" onerror="if(this.dataset.fallback!=='1'){this.dataset.fallback='1';this.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css';}">
+<title>Интерактивный исторический атлас</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
 :root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 --bg:#0c0f14;--card:#141922;--card2:#1b212c;--text:#e9edf3;--muted:#8b95a7;--border:#252c38;--accent:#f2b64b;
@@ -225,7 +225,7 @@ h1,h2,h3,.year,.map-year-num{font-family:Georgia,"Times New Roman",serif;font-we
 .muted{color:var(--muted)}.small{font-size:.8rem}
 .wx a,.event-panel a{color:var(--accent)}
 @media(max-width:860px){.map-layout{grid-template-columns:1fr}.event-panel{border-left:0;padding:0;max-height:none}}
-.jump{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;font-size:.8rem;color:var(--muted)}.jump[hidden]{display:none}
+.jump{display:none!important;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0;font-size:.8rem;color:var(--muted)}.jump[hidden]{display:none}
 .jump .chip{min-height:32px;padding:4px 10px}
 .search{position:relative;margin-top:8px;max-width:380px}
 .search input{width:100%;background:var(--card);border:1px solid var(--border);color:var(--text);padding:8px 10px;border-radius:3px;font:inherit}
@@ -295,13 +295,177 @@ h1,h2,h3,.year,.map-year-num{font-family:inherit;letter-spacing:-.02em}
 .ill{text-align:center;background:var(--card2);border-radius:12px;padding:6px;margin:0 0 12px}
 .ill img,.dlg .ill img,.event-panel .ill img{display:block;margin:0 auto;width:auto;max-width:100%;height:auto;max-height:min(60vh,520px);object-fit:contain;border-radius:8px}
 .ill a{display:block;cursor:zoom-in}
+/* ===== Хронология в стиле образца: подписи стран слева, сетка по десятилетиям ===== */
+.lbl{display:none}
+.bar{background:color-mix(in srgb,var(--c) 26%,var(--card))!important;color:var(--text);opacity:1!important;outline:0!important;box-shadow:none!important;border:0!important;transform:none!important}
+.bar.on{background:var(--c)!important;color:#0d141b;font-weight:600}
+.cursor{background:transparent}.cursor b{background:var(--accent);color:#0d141b}
+@media(min-width:761px){
+ #view-timeline .plot{--lab:124px;margin-left:var(--lab)}
+ #view-timeline .tl{min-width:1000px;padding:0}
+ #view-timeline .tl-wrap{padding:0;border-radius:12px;overflow-x:auto;overflow-y:hidden}
+ .cd{display:none!important}
+ .axis{height:52px;margin:0;border:0}
+ .axis span{top:32px;opacity:1!important}
+ .axis span:first-child{transform:none;padding-left:6px}
+ .cursor b{top:5px}
+ .track{margin:0;border-top:1px solid var(--border);background:linear-gradient(to right,rgba(147,162,177,.16) 1px,transparent 1px) 0 0/8.7719% 100%}
+ .rowcap{display:none!important}
+ .lbl{display:block;position:absolute;left:calc(-1*var(--lab));top:-1px;bottom:0;width:var(--lab);padding:8px 10px;font-weight:600;font-size:.82rem;line-height:1.3;background:var(--card);border-top:1px solid var(--border);border-right:1px solid var(--border);pointer-events:none;z-index:3}
+ .axis .lbl{top:0;height:100%;border-top:0}
+}
+/* ===== Панель года: только год и стрелки ===== */
+.ctrl #slider,.ctrl #pe,.ctrl #ne,.ctrl #play{display:none!important}
+.ctrl{display:flex;align-items:center;justify-content:center;gap:12px;width:max-content;max-width:100%;margin:0 auto 14px;padding:6px 8px}
+.ctrl #prev{order:1}.ctrl .year{order:2;min-width:4.4ch;text-align:center;margin:0}.ctrl #next{order:3}
+.ctrl .btn{min-width:52px;min-height:46px;font-size:1.3rem;line-height:1}
+@media(max-width:760px){.ctrl{width:auto;justify-content:space-between;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}.ctrl .year{margin:0 auto;font-size:1.8rem}.ctrl .btn{min-width:60px;min-height:50px}}
+/* ===== Панель года: стрелки + ползунок с годом на бегунке ===== */
+.ctrl{width:auto;margin:0 0 14px;padding:8px 14px;gap:8px;justify-content:flex-start}
+.ctrl #year,.ctrl #slider,.ctrl #pe,.ctrl #ne,.ctrl #play,.ctrl #prev,.ctrl #next{display:none!important}
+.ctrl .btn{min-width:46px;min-height:46px;padding:0;font-size:1.3rem;line-height:1}
+.yslider{flex:1;position:relative;height:56px;margin:0 32px;cursor:pointer;touch-action:none;outline:0}
+.yslider:focus-visible .ys-thumb{box-shadow:0 0 0 3px rgba(242,182,75,.45)}
+.ys-track{position:absolute;left:0;right:0;top:50%;height:6px;margin-top:-3px;border-radius:3px;background:var(--card2)}
+.ys-fill{height:100%;border-radius:3px;background:var(--accent);opacity:.55;width:0}
+.ys-ticks i{position:absolute;top:calc(50% + 8px);width:1px;height:6px;background:var(--muted);opacity:.5}
+.ys-ticks em{position:absolute;top:calc(50% + 16px);transform:translateX(-50%);font-style:normal;font-size:.66rem;color:var(--muted)}
+.ys-thumb{position:absolute;top:50%;left:0;transform:translate(-50%,-50%);min-width:62px;padding:6px 12px;border-radius:999px;background:var(--accent);color:#14110d;font-weight:800;font-size:.95rem;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 2px 10px rgba(0,0,0,.4);cursor:grab;user-select:none}
+/* маркер года на самой шкале и короткие события */
+.cursor b{font-size:0;width:14px;height:14px;padding:0;border-radius:50%;top:8px;box-shadow:0 0 0 4px rgba(242,182,75,.25)}
+.axis .lbl+span{transform:none;padding-left:6px}
+.bar.dot{font-size:0;padding:0;min-width:16px}.bar.dot .t{display:none}
+#tip{position:fixed;z-index:3000;max-width:300px;padding:6px 10px;border-radius:8px;background:var(--card2);border:1px solid var(--border);color:var(--text);font-size:.8rem;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+#tip[hidden]{display:none}
+@media(max-width:760px){.ctrl{width:auto;justify-content:space-between;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}.yslider{margin:0 24px}.ys-thumb{min-width:54px}.ctrl .btn{min-width:50px;min-height:50px}.cursor b{top:-2px}}
+@media(min-width:761px){
+ .ctrl{min-height:68px;padding:10px 14px;gap:6px}
+ .ctrl .btn{min-width:38px;width:38px;min-height:38px}
+ .yslider{position:absolute;top:0;bottom:0;height:auto;margin:0;flex:none}
+ .ys-thumb{min-width:56px;padding:5px 10px}
+}
+
+/* Единый симметричный стиль стрелок в хронологии и на карте */
+#ys-prev,#ys-next,#map-prev,#map-next{
+  box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+  flex:0 0 64px;width:64px;height:64px;min-width:64px;min-height:64px;
+  padding:0;border:1px solid #303847;border-radius:22px;
+  background:#1d2431;color:transparent;font-size:0;line-height:0;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 1px 2px rgba(0,0,0,.18);
+  position:relative;
+}
+#ys-prev::before,#ys-next::before,#map-prev::before,#map-next::before{
+  content:"";display:block;position:absolute;left:50%;top:50%;
+  width:0;height:0;margin:0;transform:translate(-50%,-50%);
+  border-top:19px solid transparent;border-bottom:19px solid transparent;
+}
+#ys-prev::before,#map-prev::before{border-right:33px solid #e8ebef}
+#ys-next::before,#map-next::before{border-left:33px solid #e8ebef}
+#ys-prev:hover,#ys-next:hover,#map-prev:hover,#map-next:hover{background:#242d3c;border-color:#3a4556}
+#ys-prev:active,#ys-next:active,#map-prev:active,#map-next:active{transform:translateY(1px)}
+.map-year{gap:12px}
+.map-year .btn{flex:0 0 64px;width:64px;height:64px;min-width:64px;min-height:64px}
+.map-year input{margin:0 8px}
+@media(max-width:760px){
+ #ys-prev,#ys-next,#map-prev,#map-next,.map-year .btn{flex-basis:56px;width:56px;height:56px;min-width:56px;min-height:56px;border-radius:19px}
+ #ys-prev::before,#ys-next::before,#map-prev::before,#map-next::before{border-top-width:16px;border-bottom-width:16px}
+ #ys-prev::before,#map-prev::before{border-right-width:28px}
+ #ys-next::before,#map-next::before{border-left-width:28px}
+}
+
+
+
+/* Исправленные кнопки-стрелки у ползунков: компактный квадрат и аккуратный шеврон */
+#ys-prev, #ys-next, #map-prev, #map-next,
+.map-year .btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid #303847;
+  border-radius: 12px;
+  background: #1d2431;
+  color: transparent;
+  font-size: 0;
+  line-height: 0;
+  position: relative;
+}
+
+#ys-prev::before, #ys-next::before,
+#map-prev::before, #map-next::before {
+  content: "";
+  display: block;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin: 0;
+  border: 0;
+  border-top: 3px solid #e8ebef;
+  border-right: 3px solid #e8ebef;
+  transform-origin: center;
+}
+
+#ys-next::before, #map-next::before {
+  transform: translate(-65%, -50%) rotate(45deg);
+}
+
+#ys-prev::before, #map-prev::before {
+  transform: translate(-35%, -50%) rotate(225deg);
+}
+
+#ys-prev:hover, #ys-next:hover, #map-prev:hover, #map-next:hover,
+.map-year .btn:hover {
+  background: #242d3c;
+  border-color: #3a4556;
+}
+
+#ys-prev:active, #ys-next:active, #map-prev:active, #map-next:active {
+  transform: translateY(1px);
+}
+
+.map-year {
+  gap: 10px;
+}
+
+.map-year input {
+  min-width: 0;
+  flex: 1;
+  margin: 0 4px;
+}
+
+@media (max-width: 760px) {
+  #ys-prev, #ys-next, #map-prev, #map-next,
+  .map-year .btn {
+    flex-basis: 42px;
+    width: 42px;
+    height: 42px;
+    min-width: 42px;
+    min-height: 42px;
+    border-radius: 11px;
+  }
+}
+
 </style>
 
 
+
+
+
+<style>#scheme-panel[hidden],#ohm-panel[hidden]{display:none!important}#ohm-mode[aria-pressed=true],#scheme-mode[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:2px}</style><style>
+.map-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:14px} #history-map{height:auto!important;aspect-ratio:16/9;min-height:260px;width:100%} #event-panel{max-height:none;overflow:visible} .country-map-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:12px} .map-legend button{display:inline-flex;align-items:center;gap:6px;cursor:pointer} @media(max-width:600px){#history-map{aspect-ratio: 4/3}}
+</style><style>.country-detail{display:grid;grid-template-columns:130px 1fr;gap:16px;padding:14px 0;border-bottom:1px solid var(--border)}.country-picture{font-size:.75rem;color:var(--muted);overflow-wrap:anywhere}.country-picture img{width:100%;max-height:180px;object-fit:contain;display:block;margin-bottom:5px}.country-detail h3{margin:0 0 5px}@media(max-width:480px){.country-detail{grid-template-columns:85px 1fr;gap:10px}}</style><style>#snapshot-info,#map-status:empty,#event-panel:empty{display:none!important}</style>
 </head>
 <body>
 <div class="wrap">
-  <header class="site-header"><h1>Великие державы, 1800–1914</h1><p class="sub">Школьный проект по истории</p><div class="search"><input id="q" type="search" placeholder="Найти событие, войну, договор…" autocomplete="off"><div id="q-res" hidden></div></div></header>
+  <header class="site-header"><h1>Интерактивный исторический атлас</h1><div class="search"><input id="q" type="search" placeholder="Найти событие, войну, договор…" autocomplete="off"><div id="q-res" hidden></div></div></header>
   <nav class="main-nav" aria-label="Главная навигация">
     <button class="nav-btn active" data-view="home">О проекте</button>
     <button class="nav-btn" data-view="timeline">Хронология</button>
@@ -313,29 +477,23 @@ h1,h2,h3,.year,.map-year-num{font-family:inherit;letter-spacing:-.02em}
   <main>
   <section class="view active" id="view-home">
     <article class="about">
-      <p class="about-kicker">Школьный проект по истории</p>
-      <h2>Создание интерактивного исторического атласа «Великие державы, 1800–1914»</h2>
+      <h2>О проекте</h2>
       <dl>
-        <div><dt>Проблема</dt><dd>В учебнике история каждой страны идёт отдельной главой. Из-за этого трудно понять, что происходило в разных странах одновременно и почему к 1914 году одни державы оказались сильнее других. Даты и связи между событиями приходится собирать самому.</dd></div>
-        <div><dt>Цель</dt><dd>Сделать сайт, где события девяти великих держав видны на одной шкале времени и на карте, с описаниями войн, реформ, революций и мирных договоров.</dd></div>
+        <div><dt>Проблема</dt><dd>Исторические события, процессы и изменения в разных странах часто изучаются раздельно — по отдельным главам учебников и разным источникам. Из-за этого бывает трудно увидеть, какие события происходили одновременно, как они влияли друг на друга и как менялись государства и границы на протяжении времени. Для целостного понимания исторической картины информацию приходится самостоятельно сопоставлять и связывать.</dd></div>
+        <div><dt>Цель</dt><dd>Создать интерактивный исторический атлас, который объединяет сведения о событиях, странах и территориальных изменениях на общей временной шкале и карте, помогая прослеживать исторические процессы и взаимосвязи.</dd></div>
         <div><dt>Задачи</dt><dd><ol>
-          <li>Выбрать главные события и правителей Китая, Японии, Великобритании, Франции, России, Германии, Австро-Венгрии, США и Италии.</li>
+          <li>Подобрать и систематизировать сведения о странах, правителях и ключевых исторических событиях выбранного периода.</li>
           <li>Проверить даты и факты по учебникам и энциклопедиям.</li>
           <li>Сделать шкалу с выбором года и карту с границами и территориальными изменениями.</li>
           <li>Добавить к событиям подробности: причины, ход, итоги и договоры.</li>
           <li>Дать одноклассникам попробовать сайт и пройти викторину, чтобы проверить, стало ли проще запоминать.</li>
         </ol></dd></div>
-        <div><dt>Гипотеза</dt><dd>Если показать события разных стран на одной шкале и на карте, школьнику будет проще запомнить даты и увидеть связи между событиями, чем при чтении параграфов по отдельности.</dd></div>
-        <div><dt>Как пользоваться</dt><dd>В <button class="linkbtn" data-go="timeline">хронологии</button> двигайте ползунок года или нажимайте на полосы событий. На <button class="linkbtn" data-go="map">карте</button> видно, где всё происходило и как менялись границы. <button class="linkbtn" data-go="quiz">Викторина</button> помогает проверить себя, а поиск в шапке находит событие по названию.</dd></div>
-        <div><dt>Вывод</dt><dd>Если смотреть на страны одновременно, видно, что Китай и Япония столкнулись с давлением Запада в одни и те же десятилетия, но ответили по-разному. Япония после 1868 года провела реформы сверху и к 1905 году стала великой державой. Китай реформировал страну позже и под нажимом, а империя пала в 1911 году.</dd></div>
-        <div><dt>Ограничения</dt><dd>Подборка событий неполная, а границы на карте приблизительны. Даты стоит сверять с учебником. Откуда взяты данные, написано в разделе <button class="linkbtn" data-go="sources">«Источники»</button>.</dd></div>
       </dl>
     </article>
   </section>
 
   
 <section class="view" id="view-timeline">
-  <div class="view-heading"><span class="eyebrow">СОБЫТИЯ И ПРОЦЕССЫ</span><h2>Хронология 1800–1914</h2><p>Выберите год, страны и категории событий. Нажмите на полосу или карточку, чтобы узнать подробности.</p></div>
   <div class="filters"><span class="filters-label">Показывать:</span><div class="chips" id="chips">
     <button class="chip" data-k="ruler" style="border-left:4px solid #6e97c9">Правители</button>
     <button class="chip" data-k="war" style="border-left:4px solid #cf6a5c">Войны</button>
@@ -344,11 +502,16 @@ h1,h2,h3,.year,.map-year-num{font-family:inherit;letter-spacing:-.02em}
   </div>
 </div>
   <section class="selector">
-    <div class="selector-head"><strong>Страны на хронологии</strong><span id="selected-count">9 из 9 выбрано</span></div>
+    <div class="selector-head"><strong>Страны на хронологии</strong><span id="selected-count" aria-hidden="true" style="display:none"></span></div>
     <div class="chips" id="countries"></div>
     <div class="selector-actions"><button class="btn" id="all-countries">Выбрать все</button><button class="btn" id="no-countries">Снять выбор</button></div>
   </section>
   <div class="ctrl">
+    <button class="btn" id="ys-prev" aria-label="Год назад">‹</button>
+    <div class="yslider" id="yslider" role="slider" tabindex="0" aria-label="Год" aria-valuemin="1800" aria-valuemax="1914" aria-valuenow="1800">
+      <div class="ys-track"><div class="ys-fill"></div></div><div class="ys-ticks"></div><div class="ys-thumb" id="ys-thumb">1800</div>
+    </div>
+    <button class="btn" id="ys-next" aria-label="Год вперёд">›</button>
     <div class="year" id="year">1800</div>
     <button class="btn" id="pe" aria-label="Предыдущее событие">« событие</button>
     <button class="btn" id="prev" aria-label="Год назад">‹</button>
@@ -368,13 +531,10 @@ h1,h2,h3,.year,.map-year-num{font-family:inherit;letter-spacing:-.02em}
 
 <section class="view" id="view-map">
 <section class="feature-panel map-panel">
-<h2>Историческая карта событий</h2>
-<p class="feature-note">Двигайте год ползунком. Нажмите на маркер или на событие в списке справа: на карте подсветится место действия, а справа появятся иллюстрация и подробности. Пунктиром показаны территориальные изменения по договорам.</p>
+<h2>Историческая карта событий · редакция 6 — единая карта OpenHistoricalMap</h2><p class="feature-note">Цветные области событий — учебные схемы, не точные границы контроля. Границы государств берутся только из OHM.</p>
 <div class="map-year"><span id="map-year" class="map-year-num">1800</span><button class="btn" id="map-prev" aria-label="Год назад">‹</button><input type="range" id="map-slider" min="1800" max="1914" step="1" value="1800" aria-label="Год на карте"><button class="btn" id="map-next" aria-label="Год вперёд">›</button></div>
-<div class="map-controls"><label><input type="checkbox" id="borders-toggle" checked> Исторические территории</label> <label><input type="checkbox" id="changes-toggle" checked> Территориальные изменения по договорам</label></div>
-<div class="map-layout"><div id="history-map" class="history-map" role="application" aria-label="Интерактивная карта исторических событий"></div><aside id="event-panel" class="event-panel" aria-live="polite"></aside></div>
-<div id="map-legend" class="map-legend"></div>
-<div id="map-status" class="map-status">Загрузка карты… Для подложки, маркеров и исторических границ требуется подключение к интернету.</div>
+<div class="map-controls"><button class="btn" id="ohm-world">Весь мир</button> <label><input id="ohm-colors" type="checkbox" checked> Цвета держав</label> <label><input id="ohm-events" type="checkbox" checked> События</label></div>
+<div id="map-legend" class="map-legend"></div><div id="snapshot-info" class="feature-note"></div><div class="map-layout"><div id="history-map" style="height:clamp(480px,70vh,800px);position:relative;background:#b9e4e4;border-radius:12px;overflow:hidden"></div><aside id="event-panel" class="event-panel"></aside></div><p id="map-status" class="feature-note">Карта загружается при открытии вкладки.</p><p class="feature-note">© <a href="https://www.openhistoricalmap.org/copyright">OpenHistoricalMap</a></p><div hidden><input id="borders-toggle" type="checkbox"><input id="changes-toggle" type="checkbox"><input id="areas-toggle" type="checkbox"></div>
 </section>
 </section>
 <section class="view" id="view-compare">
@@ -393,13 +553,13 @@ h1,h2,h3,.year,.map-year-num{font-family:inherit;letter-spacing:-.02em}
 <section class="view" id="view-quiz">
 <section class="feature-panel">
 <h2>Проверь знания</h2>
-<p class="feature-note">Викторина по истории всех девяти держав за 1800–1914 годы.</p>
+<p class="feature-note">Викторина по материалам, представленным в атласе.</p>
 <div id="quiz-box"></div>
 </section>
 </section>
 
 <section class="view" id="view-countries">
-  <div class="view-heading"><span class="eyebrow">ДЕВЯТЬ ИСТОРИЙ</span><h2>Великие державы</h2><p>Выберите государство, чтобы оставить его события на временной шкале.</p></div>
+  <div class="view-heading"><span class="eyebrow">СТРАНЫ И ГОСУДАРСТВА</span><h2>Страны и государства</h2><p>Выберите государство, чтобы оставить его события на временной шкале.</p></div>
   <div class="country-directory" id="country-directory"></div>
 </section>
 
@@ -408,41 +568,15 @@ h1,h2,h3,.year,.map-year-num{font-family:inherit;letter-spacing:-.02em}
   <div class="source-grid">
     <article class="source-card"><strong>Encyclopaedia Britannica</strong><p>Справочные статьи о странах, правителях, войнах и политических процессах.</p><a href="https://www.britannica.com/" target="_blank" rel="noopener">Открыть Britannica ↗</a></article>
     <article class="source-card"><strong>Library of Congress</strong><p>Исторические документы, фотографии, карты и цифровые коллекции.</p><a href="https://www.loc.gov/" target="_blank" rel="noopener">Открыть библиотеку ↗</a></article>
-    <article class="source-card"><strong>Historical Basemaps</strong><p>Набор исторических географических данных, используемый для реконструкции границ.</p><a href="https://github.com/aourednik/historical-basemaps" target="_blank" rel="noopener">Открыть набор данных ↗</a></article>
+    <article class="source-card"><strong>GeaCron</strong><p>Дополнительный источник для ручной сверки. Карты на начало года; геометрия GeaCron в этот проект не импортирована.</p><a href="https://geacron.com/assets/bibliography.html" target="_blank" rel="noopener">Методология GeaCron</a></article><article class="source-card"><strong>Historical Basemaps</strong><p>Набор исторических географических данных, используемый для реконструкции границ.</p><a href="https://github.com/aourednik/historical-basemaps" target="_blank" rel="noopener">Открыть набор данных ↗</a></article>
   </div>
   <div class="intro-note"><strong>Как читать карту</strong><p>Исторические границы являются реконструкцией и могут быть приблизительными или спорными. Для части событий координаты обозначают регион или центр страны, а не точное место. Географическая подложка и исторические данные загружаются из внешних источников при наличии интернета.</p></div>
 </section>
 </main>
-<footer class="site-footer">Исторический атлас великих держав · 1800–1914 <span>Учебный проект</span></footer>
 
 </div>
 
-<script>
-(function(){
-  var sources=[
-    'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',
-    'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js',
-    'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
-  ];
-  var index=0;
-  function loadNext(){
-    if(index>=sources.length){
-      var status=document.getElementById('map-status');
-      if(status)status.textContent='Не удалось загрузить библиотеку интерактивной карты. Проверьте подключение к интернету и обновите страницу.';
-      return;
-    }
-    var script=document.createElement('script');
-    script.src=sources[index++];
-    script.onload=function(){
-      if(window.renderMap)window.renderMap();
-      else window.__leafletLoaded=true;
-    };
-    script.onerror=loadNext;
-    document.head.appendChild(script);
-  }
-  loadNext();
-})();
-</script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
 const S=1800,E=1914,T=E-S;
 const C={ruler:'#6e97c9',war:'#cf6a5c',rebellion:'#d9a64f',revolution:'#9f89c9'};
@@ -599,7 +733,7 @@ function mkRow(track,items,name,color){
  const cap=document.createElement('div');cap.className='rowcap';cap.textContent=name;track.appendChild(cap);
  items.forEach(d=>{const b=document.createElement('div');b.className='bar';
   const left=Math.max(S,d.start),right=Math.min(E,d.end);d.l=left;d.r=right;
-  b.style.left=pct(left)+'%';b.style.width=((right-left)/T*100)+'%';b.style.background=color;
+  b.style.left=pct(left)+'%';b.style.width=((right-left)/T*100)+'%';b.style.background=color;b.style.setProperty('--c',color);
   b.innerHTML='<span class="t">'+esc(d.title)+'</span>';b.title=d.title+' ('+d.real+')';
   b.addEventListener('click',ev=>{ev.stopPropagation();if(window.openEvent)openEvent(d)});track.appendChild(b);d.el=b});
  return {cap,items:items.slice().sort((x,y)=>x.start-y.start)};
@@ -609,17 +743,17 @@ countries.forEach(c=>{const track=$('track-'+c.id),info=[];
  GROUPS.forEach(([k,name])=>{const items=D.filter(d=>d.country===c.id&&d.type===k);if(items.length)info.push(mkRow(track,items,name,C[k]))});
  trackInfo.push({track,info})});
 function layoutTracks(){
- const m=lay760.matches,RH=m?10:34,CH=m?0:16,GAP=m?3:4,W=plot.clientWidth;if(!W)return;
- const ppy=W/T;
- trackInfo.forEach(({track,info})=>{let y=2;
-  info.forEach(g=>{g.cap.style.display=m?'none':'block';g.cap.style.top=y+'px';y+=CH;
-   const ends=[],ln=[];
-   g.items.forEach(d=>{const x1=(d.l-S)*ppy,x2=x1+Math.max((d.r-d.l)*ppy,10);
-    let lane=ends.findIndex(e=>e<=x1+1);if(lane<0){lane=ends.length;ends.push(x2)}else ends[lane]=x2;ln.push(lane)});
-   const n=Math.max(ends.length,1),lh=RH/n,hh=Math.max(Math.floor(lh)-(n>1?1:0),3);
-   g.items.forEach((d,i)=>{d.el.style.top=(y+ln[i]*lh)+'px';d.el.style.height=hh+'px';d.el.classList.toggle('thin',!m&&hh<16)});
-   y+=RH+GAP});
-  track.style.height=Math.max(y,24)+'px'})}
+ const m=lay760.matches,P=m?11:28,H=m?8:24,T0=m?2:4,W=plot.clientWidth;
+ const endOf=d=>Math.max(Math.ceil(d.end),Math.floor(d.start)+1);
+ const pack=list=>{const rows=[];list.slice().sort((a,b)=>a.start-b.start).forEach(d=>{let r=rows.find(x=>x.end<=d.start);if(!r){r={end:0,it:[]};rows.push(r)}r.end=endOf(d);r.it.push(d)});return rows};
+ trackInfo.forEach(({track,info})=>{
+  const all=info.flatMap(g=>g.items);
+  const rows=[...pack(all.filter(d=>d.type==='ruler')),...pack(all.filter(d=>d.type!=='ruler'))];
+  rows.forEach((r,ri)=>r.it.forEach(d=>{
+   const l=Math.max(S,d.start),right=Math.min(endOf(d),E);
+   d.el.style.top=(T0+ri*P)+'px';d.el.style.height=H+'px';
+   d.el.style.left=pct(l)+'%';d.el.style.width=Math.max((right-l)/T*100,0)+'%';d.el.classList.toggle('dot',!m&&W>0&&(right-l)/T*W<64)}));
+  track.style.height=(Math.max(rows.length,1)*P+T0*2)+'px'})}
 let lastW=0;new ResizeObserver(()=>{const w=plot.clientWidth;if(w&&w!==lastW){lastW=w;layoutTracks()}}).observe(plot);
 lay760.addEventListener('change',layoutTracks);layoutTracks();
 const countryBox=$('countries');
@@ -749,6 +883,7 @@ function initHistoryMap(){
  const box=$('history-map');
  if(!box||historyLeafletMap||!window.L)return;
  historyLeafletMap=L.map(box,{worldCopyJump:true,scrollWheelZoom:true,minZoom:2}).setView([25,10],2);
+ historyLeafletMap.attributionControl.setPrefix(false);
  const esriLayer=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Shaded_Relief/MapServer/tile/{z}/{y}/{x}',{
   maxZoom:13,
   attribution:'Tiles &copy; Esri — Sources: Esri, USGS, NOAA'
@@ -757,16 +892,16 @@ function initHistoryMap(){
  let alternateLayer=null;
  esriLayer.on('tileerror',()=>{
   if(alternateLayer)return;
-  alternateLayer=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  alternateLayer=L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}.png',{
    maxZoom:19,
-   attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'
+   attribution:'&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> &copy; CARTO'
   }).addTo(historyLeafletMap);
  });
  historyBoundaryLayer=L.geoJSON(null,{
   style:f=>({
-   color:'#2a313d',weight:1,opacity:.85,
-   fillColor:boundaryColor(String(f.properties?.NAME||f.properties?.name||'Территория')),
-   fillOpacity:.5
+   color:'#333b42',weight:1.2,opacity:.95,dashArray:Number(f.properties?.BORDERPRECISION)===1?'4 3':null,
+   fillColor:boundaryColor(String(f.properties?.SUBJECTO||f.properties?.NAME||f.properties?.name||'Территория')),
+   fillOpacity:.72
   }),
   onEachFeature:(f,layer)=>{
    const p=f.properties||{};
@@ -784,7 +919,7 @@ function initHistoryMap(){
 }
 async function getHistoricalIndex(){
  if(!historicalIndexPromise){
-  historicalIndexPromise=fetchFirstWorking(HISTORICAL_INDEX_URLS).then(x=>x.years||[]);
+  historicalIndexPromise=fetchFirstWorking(HISTORICAL_INDEX_URLS).then(x=>x.years||[]).catch(e=>{historicalIndexPromise=null;throw e});
  }
  return historicalIndexPromise;
 }
@@ -793,11 +928,11 @@ async function getHistoricalGeo(year){
  if(!years.length)throw new Error('Каталог исторических карт пуст');
  const available=years.filter(x=>x.year>=1800&&x.year<=1914);
  if(!available.length)throw new Error('В наборе нет карт для периода 1800–1914');
- let chosen=available.reduce((best,item)=>
-  Math.abs(item.year-year)<Math.abs(best.year-year)?item:best,available[0]);
+ let chosen=available.filter(item=>item.year<=year).sort((a,b)=>b.year-a.year)[0];
+ if(!chosen)throw new Error("Нет реконструкции на этот или более ранний год");
  if(!historicalGeoCache.has(chosen.year)){
   const promise=fetchFirstWorking(HISTORICAL_GEO_URLS.map(base=>base+chosen.filename));
-  historicalGeoCache.set(chosen.year,promise);
+  historicalGeoCache.set(chosen.year,promise.catch(e=>{historicalGeoCache.delete(chosen.year);throw e}));
  }
  return {year:chosen.year,data:await historicalGeoCache.get(chosen.year)};
 }
@@ -813,15 +948,17 @@ async function updateHistoricalBoundaries(year){
  try{
   const result=await getHistoricalGeo(year);
   if(token!==boundaryRequestToken||!historyLeafletMap)return;
+  $('snapshot-info').textContent=result.year===year?`Границы: снимок ${year} года`:`Внимание: для ${year} года показан снимок ${result.year} года (разница ${year-result.year} лет)`;
   if(!(result.year===lastBoundaryYear&&historyBoundaryLayer.getLayers().length)){historyBoundaryLayer.clearLayers();historyBoundaryLayer.addData(result.data);}
   lastBoundaryYear=result.year;
-  $('map-status').textContent='Исторические границы: реконструкция за '+result.year+' год (ближайший доступный снимок к '+year+'). Показано объектов: '+result.data.features.length+'. Границы приблизительны и могут быть спорными; данные Historical Basemaps, лицензия GPL-3.0.';
+  $('map-status').textContent='Исторические границы: реконструкция за '+result.year+' год (последний доступный снимок не позднее '+year+'). Показано объектов: '+result.data.features.length+'. Границы приблизительны и могут быть спорными; данные Historical Basemaps, лицензия GPL-3.0.';
  }catch(err){
   if(token!==boundaryRequestToken)return;
+  historyBoundaryLayer.clearLayers();lastBoundaryYear=null;$('snapshot-info').textContent='Исторические границы недоступны — показана только географическая подложка';
   $('map-status').textContent='Не удалось загрузить исторические границы: '+err.message+'. Проверьте интернет-соединение. Маркеры событий доступны отдельно.';
  }
 }
-function renderMap(){
+function legacyRenderMap(){
  const box=$('history-map');if(!box)return;
  if(!window.L){$('map-status').textContent='Не удалось загрузить библиотеку карты. Проверьте подключение к интернету и обновите страницу.';return}
  initHistoryMap();if(!historyLeafletMap)return;
@@ -901,7 +1038,7 @@ window.addEventListener('resize',()=>{if(historyLeafletMap)historyLeafletMap.inv
 window.addEventListener('orientationchange',()=>{setTimeout(()=>{if(historyLeafletMap)historyLeafletMap.invalidateSize({pan:false});},180);});
 setupCompare();compareCountries();showQuiz();
 const borderToggle=$('borders-toggle');if(borderToggle)borderToggle.addEventListener('change',()=>updateHistoricalBoundaries(+slider.value));
-set(1839);updateCount();renderMap();if(window.__leafletLoaded)renderMap();
+set(1839);updateCount();
 </script>
 
 <script>
@@ -1079,13 +1216,15 @@ set(1839);updateCount();renderMap();if(window.__leafletLoaded)renderMap();
     tonk:['Северный Вьетнам (Тонкин)',[[20.5,102],[23.4,102.5],[23.4,107.5],[21.5,108],[20,106.5],[19.5,104.5]]],
     delta:['Дельта Жемчужной реки (Гуанчжоу)',[[22,112.5],[22,114.5],[23.7,114.5],[23.7,112.5]]],
     yangtze:['Нижняя Янцзы (Шанхай — Нанкин)',[[30.5,119.5],[30.5,122.2],[32.3,122.2],[32.3,119]]],
+    northchina:['Северный Китай (район Пекина и Тяньцзиня)',[[38.5,115.5],[40.5,115.5],[40.5,118],[38.5,118]]],
     wuhan:['Центральный Китай (Ухань)',[[29,108.5],[29,116],[33,116],[33,108.5]]]
   };
-  const REGION_KEYS=[['нанкинский',['hk']],['первая опиумная',['delta','yangtze']],['вторая опиумная',['delta']],['пекинская',['hk']],['айгунь',['amur']],['франкфурт',['alsl']],['портсмут',['sakh','lia']],['аннексия кореи',['kor']],['канхва',['kor']],['сацум',['sats']],['крымская',['crim']],['канагав',['edo']],['перри',['edo']],['тайпин',['tai']],['боксёр',['box']],['русско-японская',['manc','lia']],['японо-китайская',['kor','lia']],['симоносек',['tw','lia']],['франко-китайская',['tonk']],['синьхай',['wuhan']]];
+  const REGION_KEYS=[['нанкинский',['hk']],['первая опиумная',['delta','yangtze']],['вторая опиумная',['delta','northchina']],['айгунь',['amur']],['франкфурт',['alsl']],['портсмут',['sakh']],['аннексия кореи',['kor']],['сацум',['sats']],['крымская',['crim']],['тайпин',['tai']],['боксёр',['box']],['русско-японская',['manc','lia']],['японо-китайская',['kor','lia']],['симоносек',['tw']],['франко-китайская',['tonk']],['синьхай',['wuhan']]];
+  window.atlasAreas=POLY;window.atlasRegionKeys=REGION_KEYS;
   const CHANGES=[['hk',1842,'Гонконг → Британия','#c47f8a'],['amur',1858,'Левобережье Амура → Россия','#7fae8a'],['prim',1860,'Приморье → Россия','#7fae8a'],['alsl',1871,'Эльзас и Лотарингия → Германия','#a9a9a9'],['tw',1895,'Тайвань → Япония','#d98a6c'],['sakh',1905,'Южный Сахалин → Япония','#d98a6c'],['kor',1910,'Корея → Япония','#d98a6c']];
   const CRX={cn:/china|qing|manchu|chinese/i,jp:/japan|tokugawa|shogun/i,ru:/russia/i,de:/german|prussia|reich/i,fr:/france|french/i,gb:/britain|united kingdom|england|british/i,us:/united states|america/i,at:/austria|habsburg/i,it:/ital|sardinia|piedmont|savoy/i};
   const WIKI={'Восстание тайпинов':'Тайпинское восстание','Боксёрское восстание':'Ихэтуаньское восстание','Конституция Мэйдзи':'Конституция Японской империи','Реставрация Мэйдзи и война Босин':'Реставрация Мэйдзи','Цыси и поздняя Цин':'Цыси','Японо-китайская война':'Японо-китайская война (1894—1895)','Первая японо-китайская война':'Японо-китайская война (1894—1895)','Прибытие эскадры Перри':'Экспедиция Перри'};
-  let regionLayer=null,changesLayer=null,sel=null,kind='none',lastAct=[];
+  let regionLayer=null,changesLayer=null,allAreas=null,sel=null,kind='none',lastAct=[];
   const wc=new Map();
   async function loadWiki(d){
     const q=WIKI[d.title]||d.title;if(wc.has(q))return wc.get(q);
@@ -1096,20 +1235,16 @@ set(1839);updateCount();renderMap();if(window.__leafletLoaded)renderMap();
   }
   const wikiHtml=r=>(r.img?'<div class="ill"><a href="'+esc(r.orig||r.img)+'" target="_blank" rel="noopener" title="Открыть изображение целиком"><img src="'+esc(r.img)+'" alt="'+esc(r.title)+'" loading="lazy"></a></div>':'')+(r.extract?'<p>'+esc(r.extract)+'</p>':'')+'<p class="small muted"><a href="'+esc(r.url)+'" target="_blank" rel="noopener">Читать в Википедии: '+esc(r.title)+'</a>. Статья подобрана автоматически, проверьте, что она о нужном событии. Текст и изображение: Википедия, CC BY-SA.</p>';
   window.loadWiki=loadWiki;window.wikiHtml=wikiHtml;
-  function ensure(){if(regionLayer||!historyLeafletMap)return;regionLayer=L.layerGroup().addTo(historyLeafletMap);changesLayer=L.layerGroup().addTo(historyLeafletMap)}
+  function ensure(){if(regionLayer||!historyLeafletMap)return;regionLayer=L.layerGroup().addTo(historyLeafletMap);changesLayer=L.layerGroup().addTo(historyLeafletMap);allAreas=L.layerGroup().addTo(historyLeafletMap)}
   function drawRegion(d,fit){
     ensure();if(!regionLayer)return 'none';regionLayer.clearLayers();
     const col=C[d.type],lays=[];let k='none';
     const key=REGION_KEYS.find(r=>d.title.toLowerCase().includes(r[0]));
     if(key){k='manual';key[1].forEach(id=>lays.push(L.polygon(POLY[id][1],{color:col,weight:2,fillColor:col,fillOpacity:.28,dashArray:'6 4',interactive:false}).addTo(regionLayer)))}
-    else if(CRX[d.country]&&historyBoundaryLayer){
-      historyBoundaryLayer.eachLayer(l=>{const p=(l.feature&&l.feature.properties)||{};
-        if(CRX[d.country].test((p.NAME||'')+' '+(p.SUBJECTO||''))){lays.push(L.geoJSON(l.feature,{style:{color:col,weight:2.5,fillColor:col,fillOpacity:.32},interactive:false}).addTo(regionLayer));k='territory'}});
-    }
     if(fit){
       let done=false;
       if(lays.length){const b=L.featureGroup(lays).getBounds();if(b.isValid()){historyLeafletMap.fitBounds(b,{maxZoom:6,padding:[30,30]});done=true}}
-      if(!done){const p=eventGeo(d);historyLeafletMap.setView([p.lat,p.lng],Math.max(historyLeafletMap.getZoom(),5))}
+      if(!done&&!eventGeo(d).approx){const p=eventGeo(d);historyLeafletMap.setView([p.lat,p.lng],Math.max(historyLeafletMap.getZoom(),5))}
     }
     historyMarkerLayer.eachLayer(l=>l.bringToFront&&l.bringToFront());
     return k;
@@ -1117,7 +1252,7 @@ set(1839);updateCount();renderMap();if(window.__leafletLoaded)renderMap();
   function drawChanges(year){
     ensure();if(!changesLayer)return;changesLayer.clearLayers();
     const t=$('changes-toggle');if(t&&!t.checked)return;
-    CHANGES.filter(c=>c[1]<=year).forEach(c=>L.polygon(POLY[c[0]][1],{color:c[3],weight:2,fillColor:c[3],fillOpacity:.22,dashArray:'2 5'}).bindTooltip(c[2]+' ('+c[1]+', контур приблизительный)',{sticky:true}).addTo(changesLayer));
+    CHANGES.filter(c=>c[1]===year).forEach(c=>{const b=L.latLngBounds(POLY[c[0]][1]);L.circleMarker(b.getCenter(),{radius:9,color:c[3],weight:3,fillOpacity:.7}).bindTooltip(c[2]+' ('+c[1]+', ориентир, не граница передачи)',{sticky:true}).addTo(changesLayer)});
   }
   function renderPanel(){
     const el=$('event-panel');if(!el)return;
@@ -1126,13 +1261,13 @@ set(1839);updateCount();renderMap();if(window.__leafletLoaded)renderMap();
       return;
     }
     const d=sel,cn=countries.find(c=>c.id===d.country).name;
-    const note=kind==='manual'?'Контур нарисован вручную и приблизителен.':kind==='territory'?'Подсвечена территория государства по реконструкции границ. Точные границы места действия не заданы.':'Контур для этого события пока не задан, показано примерное место.';
+    const note=kind==='manual'?'Учебная схема части региона, не проверенная по историческим картам; не граница контроля и не полный охват события.':kind==='territory'?'Подсвечена территория государства по реконструкции границ. Точные границы места действия не заданы.':'Достоверный контур не задан. Маркер, если имеется, обозначает ориентир, а не границы события.';
     el.innerHTML='<button class="linkbtn" data-back>← все события</button><h3>'+esc(d.title)+'</h3><div class="muted small">'+esc(d.tag||'')+' · '+esc(d.real)+' · '+esc(cn)+'</div><div id="wx" class="wx muted small">Загружаю иллюстрацию и описание из Википедии…</div><p>'+esc(d.desc)+'</p><p class="muted small">'+note+'</p>'+'<p><button class="btn" data-war>Подробности</button></p>'+relationHtml(d);
     el.scrollTop=0;
     loadWiki(d).then(r=>{if(sel!==d)return;const w=$('wx');if(!w)return;w.className='wx';w.innerHTML=r?wikiHtml(r):'<span class="muted small">Не удалось загрузить материалы из Википедии (нужен интернет).</span>'});
   }
   function selectEvent(d,fit){if(!historyLeafletMap)return;sel=d;kind=drawRegion(d,fit);renderPanel()}
-  const legend=()=>Object.entries(C).map(([k,v])=>'<span><i style="background:'+v+'"></i>'+({ruler:'Правители',war:'Войны',rebellion:'Восстания / кризисы',revolution:'Реформы / революции',treaty:'Договоры'}[k])+'</span>').join('')+'<span><i style="background:#6b7686"></i> Исторические территории</span><span><i style="background:#d98a6c"></i> Территориальные изменения по договорам</span>';
+  const legend=()=>Object.entries(C).map(([k,v])=>'<span><i style="background:'+v+'"></i>'+({ruler:'Правители',war:'Войны',rebellion:'Восстания / кризисы',revolution:'Реформы / революции',treaty:'Договоры'}[k])+'</span>').join('')+'<span><i style="background:#6b7686"></i> Исторические территории (пунктир — низкая точность)</span><span><i style="background:#cf6a5c"></i> Приблизительные области событий</span><span><i style="background:#d98a6c"></i> Территориальные изменения по договорам</span>';
   window.renderMap=function(){
     const box=$('history-map');if(!box)return;
     if(!window.L){$('map-status').textContent='Не удалось загрузить библиотеку карты. Проверьте подключение к интернету и обновите страницу.';return}
@@ -1140,10 +1275,13 @@ set(1839);updateCount();renderMap();if(window.__leafletLoaded)renderMap();
     historyMarkerLayer.clearLayers();mapMarkersByTitle.clear();
     const year=+slider.value;updateHistoricalBoundaries(year);
     const act=D.filter(d=>selected.has(d.country)&&!hiddenTypes.has(d.type)&&active(d,year));
-    lastAct=act;if(sel&&!active(sel,year)){sel=null;regionLayer.clearLayers()}
+    allAreas.clearLayers();
+    if($('areas-toggle').checked){const seen=new Set();act.forEach(d=>{const key=REGION_KEYS.find(r=>d.title.toLowerCase().includes(r[0]));if(!key||!['war','rebellion','revolution'].includes(d.type))return;key[1].forEach(id=>{if(seen.has(id))return;seen.add(id);L.polygon(POLY[id][1],{color:C[d.type],weight:2.5,dashArray:'7 5',fillColor:C[d.type],fillOpacity:.36}).bindTooltip(esc(POLY[id][0])+' — приблизительная область события').on('click',()=>selectEvent(d,true)).addTo(allAreas)})})}
+    lastAct=act;if(sel&&!act.includes(sel)){sel=null;regionLayer.clearLayers()}
     act.forEach(d=>{const p=eventGeo(d);
+      if(p.approx||d.type==='ruler'||!REGION_KEYS.some(r=>d.title.toLowerCase().includes(r[0]))&&!/перри|канагав|парижская коммуна|панамский канал/.test(d.title.toLowerCase()))return;
       const mk=L.circleMarker([p.lat,p.lng],{radius:7,weight:1.5,color:'#fff',fillColor:C[d.type],fillOpacity:.95}).addTo(historyMarkerLayer);
-      mk.bindTooltip(esc(d.title)+' ('+esc(d.real)+')');mk.on('click',()=>selectEvent(d,true));mapMarkersByTitle.set(d.title,mk)});
+      mk.bindTooltip(esc(d.title)+' ('+esc(d.real)+') — ориентир, не точная локализация');mk.on('click',()=>selectEvent(d,true));mapMarkersByTitle.set(d.title,mk)});
     drawChanges(year);if(sel)kind=drawRegion(sel,false);
     historyMarkerLayer.eachLayer(l=>l.bringToFront&&l.bringToFront());
     $('map-legend').innerHTML=legend();renderPanel();
@@ -1154,7 +1292,7 @@ set(1839);updateCount();renderMap();if(window.__leafletLoaded)renderMap();
   const ow=window.openWar;
   window.openWar=function(d){ow(d);const b=$('modal-body');b.dataset.t=d.title;
     loadWiki(d).then(r=>{if(r&&b.dataset.t===d.title)b.insertAdjacentHTML('afterbegin','<div class="wx">'+wikiHtml(r)+'</div>')})};
-  document.addEventListener('change',e=>{if(e.target.id==='changes-toggle')drawChanges(+slider.value)});
+  document.addEventListener('change',e=>{if(e.target.id==='changes-toggle')drawChanges(+slider.value);if(e.target.id==='areas-toggle')window.renderMap()});
   $('event-panel').addEventListener('click',e=>{
     const s=e.target.closest('[data-sel]');if(s){selectEvent(lastAct[+s.dataset.sel],true);return}
     if(e.target.closest('[data-back]')){sel=null;kind='none';regionLayer&&regionLayer.clearLayers();renderPanel();return}
@@ -1230,7 +1368,82 @@ set(1839);updateCount();renderMap();if(window.__leafletLoaded)renderMap();
   document.querySelectorAll('.toc li').forEach(li=>li.addEventListener('click',e=>{if(!e.target.closest('button'))li.querySelector('button').click()}));
 })();
 </script>
+<script>
+(function(){
+  countries.forEach(c=>{const t=$('track-'+c.id);if(!t)return;const l=document.createElement('div');l.className='lbl';l.textContent=c.name;t.prepend(l)});
+  const ax=plot.querySelector('.axis');if(ax){const l=document.createElement('div');l.className='lbl';l.textContent='Год';ax.prepend(l)}
+})();
+</script>
+<script>
+(function(){
+  const ys=$('yslider'),th=$('ys-thumb'),fill=ys.querySelector('.ys-fill'),sl=$('slider');
+  let t='';for(let y=S;y<=1910;y+=10)t+='<i style="left:'+((y-S)/T*100)+'%"></i>';
+  [1800,1850,1900].forEach(y=>{t+='<em style="left:'+((y-S)/T*100)+'%">'+y+'</em>'});
+  ys.querySelector('.ys-ticks').innerHTML=t;
+  function sync(){const v=+sl.value,p=Math.min((v+.5-S)/T,1)*100;th.style.left=p+'%';fill.style.width=p+'%';th.textContent=v;ys.setAttribute('aria-valuenow',v)}
+  const yAt=x=>{const r=ys.getBoundingClientRect();return Math.round(S+Math.min(1,Math.max(0,(x-r.left)/r.width))*T-.5)};
+  let dr=false;
+  ys.addEventListener('pointerdown',e=>{dr=true;ys.setPointerCapture(e.pointerId);window.set(yAt(e.clientX))});
+  ys.addEventListener('pointermove',e=>{if(dr)window.set(yAt(e.clientX))});
+  ['pointerup','pointercancel'].forEach(n=>ys.addEventListener(n,()=>{dr=false}));
+  ys.addEventListener('keydown',e=>{
+    const d={ArrowLeft:-1,ArrowDown:-1,ArrowRight:1,ArrowUp:1,PageDown:-10,PageUp:10}[e.key];
+    if(d){e.preventDefault();e.stopPropagation();window.set(+sl.value+d)}
+    else if(e.key==='Home'){e.preventDefault();window.set(S)}else if(e.key==='End'){e.preventDefault();window.set(E)}
+  });
+  $('ys-prev').onclick=()=>window.set(+sl.value-1);
+  $('ys-next').onclick=()=>window.set(+sl.value+1);
+  const pv=window.set;window.set=function(y){pv(y);sync()};sync();
+  // ползунок занимает ровно ту же ширину, что и шкала времени, поэтому бегунок стоит над своим годом
+  const ctrl=ys.parentElement,desk=matchMedia('(min-width:761px)');
+  function align(){
+    if(!desk.matches){ys.style.left=ys.style.width='';return}
+    const pr=plot.getBoundingClientRect(),cr=ctrl.getBoundingClientRect();if(!pr.width)return;
+    // Оставляем по половине ширины бегунка с каждого края: крайние годы
+    // остаются точно над своими датами, а сам бегунок не выходит за шкалу.
+    const thumbHalf=(th.getBoundingClientRect().width||76)/2;
+    ys.style.left=(pr.left-cr.left-ctrl.clientLeft+thumbHalf)+'px';
+    ys.style.width=Math.max(0,pr.width-thumbHalf*2)+'px';
+  }
+  new ResizeObserver(align).observe(plot);new ResizeObserver(align).observe(ctrl);
+  window.addEventListener('resize',align);desk.addEventListener('change',align);
+  const tw=document.querySelector('.tl-wrap');if(tw)tw.addEventListener('scroll',align);
+  align();
+  const tip=document.createElement('div');tip.id='tip';tip.hidden=true;document.body.appendChild(tip);
+  plot.addEventListener('pointerover',e=>{const b=e.target.closest('.bar');if(!b){tip.hidden=true;return}
+    if(b.title){b.dataset.tip=b.title;b.removeAttribute('title')}tip.textContent=b.dataset.tip||'';tip.hidden=false});
+  plot.addEventListener('pointermove',e=>{if(tip.hidden)return;tip.style.left=Math.max(8,Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8))+'px';tip.style.top=(e.clientY+18)+'px'});
+  plot.addEventListener('pointerleave',()=>{tip.hidden=true});
+})();
+</script>
+<script>
+(()=>{
+const palette={jp:'#d96c78',cn:'#e2bb51',gb:'#9567b5',fr:'#548bd4',ru:'#62a477',de:'#858991',at:'#e59a56',us:'#48aebc',it:'#b4bd65'};
+const names={jp:['Japan','Empire of Japan','Tokugawa shogunate','Japanese Empire','日本','大日本帝国','Япония','Японская империя'],cn:['China','Qing','Qing dynasty','Qing Empire','Great Qing','Republic of China','Chinese Empire','清','大清','中華民國','Китай','Империя Цин'],gb:['Great Britain','United Kingdom','United Kingdom of Great Britain and Ireland','Kingdom of Great Britain','British Empire','Великобритания'],fr:['France','French Empire','First French Empire','Second French Empire','French Republic','Kingdom of France','French First Republic','French Second Republic','French Third Republic','Empire français','République française','Royaume de France','Франция'],ru:['Russia','Russian Empire','Российская империя','Россия'],de:['Prussia','Kingdom of Prussia','German Empire','North German Confederation','Preußen','Königreich Preußen','Deutsches Reich','Пруссия','Германская империя'],at:['Austria','Austrian Empire','Austria-Hungary','Austro-Hungarian Empire','Habsburg monarchy','Kaisertum Österreich','Österreich-Ungarn','Австрийская империя','Австро-Венгрия'],us:['United States','United States of America','USA','США','Соединённые Штаты Америки'],it:['Kingdom of Italy','Italy','Regno d’Italia',"Regno d'Italia",'Королевство Италия']};
+let map,ready=false,filters=[],current=null,popup,chosenCountry=null;const empty=()=>({type:'FeatureCollection',features:[]});
+const nameExpr=['coalesce',['get','name_en'],['get','name'],''];
+const match=['match',nameExpr,...Object.entries(names).flatMap(([k,v])=>[v,palette[k]]),'#c5c6c3'];
+const dateFilter=y=>['all',['any',['!',['has','start_decdate']],['<=',['get','start_decdate'],y+.495]],['any',['!',['has','end_decdate']],['>',['get','end_decdate'],y+.495]]];
+const regionEvents=d=> (window.atlasRegionKeys||[]).find(r=>d.title.toLowerCase().includes(r[0]));
+const extra=[['сацум',[31.6,130.55,'Кагосима']],['декабрист',[59.94,30.30,'Санкт-Петербург']],['синьхай',[30.59,114.3,'Ухань']],['нанкин',[32.06,118.8,'Нанкин']],['айгун',[50.0,127.5,'Айгунь']],['гентск',[51.05,3.72,'Гент']],['тильзит',[55.08,21.88,'Тильзит']],['франкфуртский мир',[50.11,8.68,'Франкфурт-на-Майне']],['портсмут',[43.07,-70.76,'Портсмут']],['симоносек',[33.95,130.94,'Симоносеки']],['присоединение рима',[41.9,12.5,'Рим']],['пражский мир',[50.08,14.44,'Прага']],['провозглашение германской',[48.8,2.12,'Версаль']],['парижская коммуна',[48.86,2.35,'Париж']],['парижский мир',[48.86,2.35,'Париж']]];
+function point(d){if(d.type==='ruler')return null;const t=d.title.toLowerCase();const x=extra.find(r=>t.includes(r[0]));if(x)return {lat:x[1][0],lng:x[1][1],place:x[1][2]};if(/перри|канагав|панам|опиум|тайпин|боксёр|крым|коре|японо-китай|русско-япон|босни|аляск/.test(t)){const p=eventGeo(d);if(!p.approx)return p}return null}
+function countryKey(f){const p=f.properties||{};return Object.keys(names).find(k=>['name_en','name','name_ru','name:en','name:ru'].some(n=>names[k].includes(p[n])));}
+const countryDlg=document.createElement('div');countryDlg.className='dlg';countryDlg.hidden=true;countryDlg.innerHTML='<div class="dlg-card" role="dialog" aria-modal="true" aria-label="Сведения о государстве"><button class="dlg-x" aria-label="Закрыть">×</button><div class="country-dialog-body"></div></div>';document.body.appendChild(countryDlg);
+const countryBody=countryDlg.querySelector('.country-dialog-body');let countryToken=0;
+function closeCountry(){countryDlg.hidden=true;countryToken++;chosenCountry=null;}
+countryDlg.addEventListener('click',e=>{if(e.target===countryDlg||e.target.closest('.dlg-x'))closeCountry();const b=e.target.closest('[data-country-detail]');if(b){const d=D[+b.dataset.countryDetail];closeCountry();window.openEvent(d)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!countryDlg.hidden)closeCountry()});
+function showCountry(k){chosenCountry=k;current=null;const y=+slider.value,c=countries.find(c=>c.id===k);if(!c)return;const rows=D.filter(d=>d.country===k&&active(d,y));const rulers=rows.filter(d=>d.type==='ruler'),events=rows.filter(d=>d.type!=='ruler');const token=++countryToken;const entry=d=>'<article class="country-detail"><div class="country-picture" data-picture="'+D.indexOf(d)+'">Загрузка иллюстрации…</div><div><h3>'+esc(d.title)+'</h3><p class="muted">'+esc(d.real)+'</p><p>'+esc(d.desc)+'</p><button class="btn" data-country-detail="'+D.indexOf(d)+'">Подробнее</button></div></article>';countryBody.innerHTML='<div class="dlg-tags"><span class="tag" style="--c:'+palette[k]+'">'+y+' год</span></div><h2>'+esc(c.name)+'</h2><section class="dlg-sec"><h4>Правители и политические режимы</h4>'+(rulers.length?rulers.map(entry).join(''):'<p>В базе атласа нет сведений за этот год.</p>')+'</section>'+(events.length?'<section class="dlg-sec"><h4>События выбранного года</h4>'+events.map(entry).join('')+'</section>':'');countryDlg.hidden=false;countryDlg.firstChild.scrollTop=0;countryDlg.querySelector('.dlg-x').focus();for(const slot of countryBody.querySelectorAll('[data-picture]')){const d=D[+slot.dataset.picture];Promise.resolve().then(()=>window.loadWiki(d)).then(r=>{if(token!==countryToken)return;if(r&&r.img){slot.innerHTML='<a href="'+esc(r.orig||r.img)+'" target="_blank" rel="noopener"><img src="'+esc(r.img)+'" alt="'+esc(r.title)+'"></a><a class="small muted" href="'+esc(r.url)+'" target="_blank" rel="noopener">Википедия: '+esc(r.title)+'</a>';slot.querySelector('img').onerror=()=>{slot.textContent='Изображение недоступно'}}else slot.textContent='Иллюстрация не найдена'}).catch(()=>{if(token===countryToken)slot.textContent='Иллюстрация недоступна'})}}
+function show(d,focus){current=d;const p=point(d);$('event-panel').innerHTML='<button class="btn" id="ohm-back">Все события</button>'+card(d)+'<p class="feature-note">'+(p?esc(p.place)+' · географический ориентир':regionEvents(d)?'Приблизительная область события':'Надёжная локализация не задана; маркер не создаётся.')+'</p>';$('ohm-back').onclick=()=>{current=null;if(chosenCountry)showCountry(chosenCountry);else refresh()};if(focus&&ready){if(p)map.flyTo({center:[p.lng,p.lat],zoom:5});else{const r=regionEvents(d);if(r){const b=new maplibregl.LngLatBounds();r[1].forEach(k=>window.atlasAreas[k][1].forEach(q=>b.extend([q[1],q[0]])));map.fitBounds(b,{padding:50,maxZoom:6})}}}}
+function refresh(){if(!$('view-map').classList.contains('active'))return;if(!map){init();return}if(!ready)return;const y=+slider.value;map.resize();for(const [id,f] of filters)map.setFilter(id,['all',...(f?[f]:[]),dateFilter(y)]);map.setFilter('atlas-powers',['all',['==',['to-number',['get','admin_level'],0],2],dateFilter(y)]);map.setFilter('atlas-borders',['all',['==',['to-number',['get','admin_level'],0],2],dateFilter(y)]);map.setLayoutProperty('atlas-powers','visibility',$('ohm-colors').checked?'visible':'none');const act=D.filter(d=>selected.has(d.country)&&!hiddenTypes.has(d.type)&&active(d,y)&&d.type!=='ruler');const features=[],seen=new Set();for(const d of act){if(seen.has(d.title))continue;seen.add(d.title);const i=D.indexOf(d),color=C[d.type]||'#b080dc',p=point(d),r=regionEvents(d);if(r&&['war','rebellion','revolution'].includes(d.type)){for(const k of r[1]){const a=window.atlasAreas[k];const ring=a[1].map(q=>[q[1],q[0]]);ring.push(ring[0]);features.push({type:'Feature',properties:{i,color,label:a[0]},geometry:{type:'Polygon',coordinates:[ring]}})}}if(p)features.push({type:'Feature',properties:{i,color,label:d.title},geometry:{type:'Point',coordinates:[p.lng,p.lat]}})}map.getSource('atlas-events').setData({type:'FeatureCollection',features:$('ohm-events').checked?features:[]});$('snapshot-info').textContent='OHM · 1 июля '+y+' года · '+seen.size+' событий в списке; '+features.length+' географических объектов';if(chosenCountry&&!current)showCountry(chosenCountry);else if(current&&act.includes(current))show(current,false);else if(chosenCountry)showCountry(chosenCountry);else{current=null;$('event-panel').innerHTML=act.length?'<h3>События '+y+' года</h3>'+act.map(d=>'<button class="btn" style="display:block;width:100%;text-align:left;margin:5px 0" data-ohm-event="'+D.indexOf(d)+'">'+esc(d.title)+'</button>').join(''):'';}}
+function init(){if(!window.maplibregl){$('map-status').textContent='MapLibre не загрузился. Проверьте интернет и обновите страницу.';return}map=new maplibregl.Map({container:'history-map',style:'https://www.openhistoricalmap.org/map-styles/main/main.json',center:[20,30],zoom:1.6});map.addControl(new maplibregl.NavigationControl());map.on('error',()=>{$('map-status').textContent='Некоторые данные OHM не загрузились; проверьте соединение.'});map.on('load',()=>{const style=map.getStyle();for(const l of style.layers){if(l.source==='ohm'){filters.push([l.id,l.filter||null]);if(l.type==='symbol'&&l.layout?.['text-field']){try{map.setLayoutProperty(l.id,'text-field',['case',['any',...['name','name_en','name_ru','name:en','name:ru'].map(k=>['in',['coalesce',['get',k],''],['literal',Object.values(names).flat()]])],['coalesce',['get','name_ru'],['get','name:ru'],['get','name_en'],['get','name:en'],['get','name'],''],''])}catch(e){map.setLayoutProperty(l.id,'visibility','none')}}}if(l.source!=='ohm'&&l.type==='symbol'&&l.layout?.['text-field'])map.setLayoutProperty(l.id,'visibility','none');if(l.source==='ohm_landcover_hillshade')map.setLayoutProperty(l.id,'visibility','none')};map.addSource('atlas-admin',{type:'vector',url:'https://vtiles.openhistoricalmap.org/maps/ohm_admin.json'});const before=style.layers.find(l=>l.type==='symbol')?.id;map.addLayer({id:'atlas-powers',type:'fill',source:'atlas-admin','source-layer':'boundaries',paint:{'fill-color':match,'fill-opacity':0.63}},before);map.addLayer({id:'atlas-borders',type:'line',source:'atlas-admin','source-layer':'boundaries',paint:{'line-color':'#55585c','line-width':0.8}},before);map.addSource('atlas-events',{type:'geojson',data:empty()});map.addLayer({id:'atlas-area',type:'fill',source:'atlas-events',filter:['==',['geometry-type'],'Polygon'],paint:{'fill-color':['get','color'],'fill-opacity':0.30}});map.addLayer({id:'atlas-area-outline',type:'line',source:'atlas-events',filter:['==',['geometry-type'],'Polygon'],paint:{'line-color':['get','color'],'line-width':2,'line-dasharray':[3,2]}});map.addLayer({id:'atlas-points',type:'circle',source:'atlas-events',filter:['==',['geometry-type'],'Point'],paint:{'circle-radius':7,'circle-color':['get','color'],'circle-stroke-color':'#fff','circle-stroke-width':2}});map.on('click',e=>{const layers=['atlas-points','atlas-area','atlas-powers'].filter(l=>map.getLayer(l));const fs=map.queryRenderedFeatures(e.point,{layers});const event=fs.find(f=>f.layer.id==='atlas-points'||f.layer.id==='atlas-area');if(event){chosenCountry=null;window.openEvent(D[+event.properties.i]);return}const country=fs.find(f=>f.layer.id==='atlas-powers'&&countryKey(f));if(country)showCountry(countryKey(country));});map.on('mousemove',e=>{const fs=map.queryRenderedFeatures(e.point,{layers:['atlas-points','atlas-area','atlas-powers']});map.getCanvas().style.cursor=fs.some(f=>f.layer.id!=='atlas-powers'||countryKey(f))?'pointer':''});ready=true;$('map-status').textContent='';refresh();if(current)show(current,true)});}
+$('map-legend').innerHTML=countries.map(c=>'<button type="button" class="btn" data-ohm-country="'+c.id+'"><i style="background:'+palette[c.id]+'"></i>'+esc(c.name)+'</button>').join('')+'<span>● Событие · пунктир — область</span>';
+$('map-legend').addEventListener('click',e=>{const b=e.target.closest('[data-ohm-country]');if(b)showCountry(b.dataset.ohmCountry)});$('ohm-world').onclick=()=>map&&map.flyTo({center:[20,30],zoom:1.6});$('ohm-colors').onchange=refresh;$('ohm-events').onchange=refresh;$('event-panel').addEventListener('click',e=>{const b=e.target.closest('[data-ohm-event]');if(b)window.openEvent(D[+b.dataset.ohmEvent])});window.renderMap=refresh;window.focusEventOnMap=d=>{chosenCountry=null;current=d;refresh();show(d,true)};new MutationObserver(refresh).observe($('view-map'),{attributes:true,attributeFilter:['class']});
+})();
+</script>
 </body>
+
+
 
 
 
